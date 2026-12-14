@@ -1,0 +1,73 @@
+rules_version = '2';
+
+// ============================================================================
+// Firestore Security Rules - Asesoria Financiera Bolivia MVP
+// ============================================================================
+// IMPORTANT ARCHITECTURAL NOTE:
+// Currently, `src/lib/firebase.ts` and `src/lib/db.ts` use the Firebase Web
+// Client SDK (`firebase/firestore`) inside Next.js API routes without Firebase
+// Authentication (`request.auth == null`).
+//
+// Because of this, these rules allow read/write access on the 4 application
+// collections (`chat_sessions`, `chat_messages`, `qr_orders`, `chat_insights`)
+// with basic payload structure validation, while denying all other paths.
+//
+// PRODUCTION HARDENING PATH:
+// 1. Migrate `src/lib/db.ts` to `firebase-admin` (Admin SDK bypasses rules).
+// 2. Lock down all client rules below to `allow read, write: if false;`.
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isNonEmptyString(val) {
+      return val is string && val.size() > 0;
+    }
+
+    // Sessions (`chat_sessions`)
+    match /chat_sessions/{sessionId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['id', 'created_at', 'updated_at'])
+        && isNonEmptyString(request.resource.data.id)
+        && isNonEmptyString(request.resource.data.created_at)
+        && isNonEmptyString(request.resource.data.updated_at);
+      allow update: if isNonEmptyString(request.resource.data.updated_at);
+      allow delete: if false;
+    }
+
+    // Messages (`chat_messages`)
+    match /chat_messages/{messageId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['id', 'session_id', 'created_at'])
+        && isNonEmptyString(request.resource.data.id)
+        && isNonEmptyString(request.resource.data.session_id)
+        && isNonEmptyString(request.resource.data.created_at);
+      allow update, delete: if false;
+    }
+
+    // QR Orders (`qr_orders`)
+    match /qr_orders/{orderId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['id', 'created_at', 'updated_at'])
+        && isNonEmptyString(request.resource.data.id)
+        && isNonEmptyString(request.resource.data.created_at)
+        && isNonEmptyString(request.resource.data.updated_at);
+      allow update: if isNonEmptyString(request.resource.data.updated_at);
+      allow delete: if false;
+    }
+
+    // Insights (`chat_insights`)
+    match /chat_insights/{insightId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasAll(['id', 'session_id', 'analyzed_at'])
+        && isNonEmptyString(request.resource.data.id)
+        && isNonEmptyString(request.resource.data.session_id)
+        && isNonEmptyString(request.resource.data.analyzed_at);
+      allow delete: if false;
+    }
+
+    // Deny access to any other collection by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

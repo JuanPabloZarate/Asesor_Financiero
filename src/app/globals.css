@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide-up {
+  animation: fadeSlideUp 0.25s ease-out forwards;
+}
+
+@keyframes heroBreathPrimary {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(-12px, 8px, 0) scale(1.06);
+  }
+}
+
+@keyframes heroBreathSecondary {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(14px, -10px, 0) scale(1.08);
+  }
+}
+
+@keyframes heroCurveFlow {
+  0% {
+    stroke-dashoffset: 1180;
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.34;
+  }
+  100% {
+    stroke-dashoffset: -220;
+    opacity: 0.18;
+  }
+}
+
+.animate-hero-breath-primary {
+  animation: heroBreathPrimary 12s ease-in-out infinite;
+}
+
+.animate-hero-breath-secondary {
+  animation: heroBreathSecondary 14s ease-in-out infinite;
+}
+
+.animate-hero-curve-flow {
+  animation: heroCurveFlow 11s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-breath-primary,
+  .animate-hero-breath-secondary,
+  .animate-hero-curve-flow {
+    animation: none;
+  }
+}

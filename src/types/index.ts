@@ -1,0 +1,259 @@
+export type ChatNode = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type SessionStatus =
+  | 'exploring'
+  | 'objection'
+  | 'qr_sent'
+  | 'awaiting_validation'
+  | 'paid'
+  | 'abandoned';
+
+export type OrderStatus =
+  | 'pending'
+  | 'awaiting_validation'
+  | 'approved'
+  | 'rejected';
+
+export type CreditType =
+  | 'vivienda'
+  | 'consumo'
+  | 'pyme'
+  | 'vehiculo'
+  | 'otro';
+
+export type CurrencyType = 'BOB' | 'USD';
+
+export interface DiagnosticInput {
+  creditType?: CreditType;
+  currentInstallmentBs: number;
+  increaseAmountBs?: number;
+  increasePercent?: number;
+  bankName?: string;
+  currency?: CurrencyType;
+  hasInsuranceIncrease?: boolean;
+}
+
+export interface FinancialNewsItem {
+  title: string;
+  summary: string;
+  impact: string;
+  dateLabel: string;
+}
+
+export interface DiagnosticResult {
+  viability: 'alta' | 'media' | 'baja';
+  viabilityLabel: string;
+  estimatedMonthlySavingsMinBs: number;
+  estimatedMonthlySavingsMaxBs: number;
+  estimatedAnnualSavingsMaxBs: number;
+  likelyCauses: string[];
+  recommendedAction: string;
+  hookSummary: string;
+  recommendedProductSlug: string;
+  financialNews?: FinancialNewsItem[];
+}
+
+export interface ProductKnowledgeBase {
+  summary: string;
+  benefits: string[];
+  includes: string[];
+  deliveryTime: string;
+  guarantee: string;
+  asfiContext: string[];
+  commonObjections: Record<string, string>;
+  upsell?: {
+    name: string;
+    price_bs: number;
+    description: string;
+    benefits: string[];
+  };
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  name: string;
+  subtitle?: string;
+  price_bs: number;
+  original_price_bs?: number;
+  delivery_time?: string;
+  guarantee?: string;
+  qr_image_url?: string;
+  active: boolean;
+  knowledge_base: ProductKnowledgeBase;
+}
+
+export interface ChatOption {
+  label: string;
+  intent:
+    | 'fast_track_buy'
+    | 'resolve_doubt'
+    | 'upsell_inquiry'
+    | 'objection'
+    | 'continue'
+    | 'whatsapp_rescue'
+    | string;
+  next_node?: ChatNode;
+}
+
+export interface ChatSession {
+  id: string;
+  session_code: string;
+  product_id: string;
+  anonymous_id: string;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_city?: string | null;
+  utm_source?: string | null;
+  utm_campaign?: string | null;
+  utm_content?: string | null;
+  current_node: ChatNode;
+  status: SessionStatus;
+  drop_off_node?: ChatNode | null;
+  diagnostic_context?: (DiagnosticInput & Partial<DiagnosticResult>) | null;
+  created_at: string;
+  updated_at: string;
+  closed_at?: string | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  session_id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  options_shown?: ChatOption[] | null;
+  option_clicked?: string | null;
+  node_at_time: ChatNode;
+  quick_reply_used: boolean;
+  tokens_used: number;
+  latency_ms: number;
+  created_at: string;
+}
+
+export interface ChatInsight {
+  id: string;
+  session_id: string;
+  intent_detected:
+    | 'compra_directa'
+    | 'duda_uso'
+    | 'comparacion'
+    | 'curioso'
+    | string;
+  main_objection:
+    | 'precio'
+    | 'envio'
+    | 'desconfianza_qr'
+    | 'garantia'
+    | 'ninguna'
+    | 'otra'
+    | string;
+  pain_point_quote: string;
+  requested_new_product?: string | null;
+  sentiment: 'positivo' | 'neutral' | 'frustrado';
+  analyzed_at: string;
+}
+
+export interface QROrder {
+  id: string;
+  order_code: string;
+  session_id: string;
+  product_id: string;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_city?: string | null;
+  bank_name?: string | null;
+  case_description?: string | null;
+  payment_plan_file_name?: string | null;
+  payment_plan_file_data?: string | null;
+  amount_bs: number;
+  receipt_url?: string | null;
+  receipt_note?: string | null;
+  validation_mode: 'manual' | 'auto';
+  status: OrderStatus;
+  validated_by?: string | null;
+  validated_at?: string | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface ChatEngineResponse {
+  message: string;
+  options: ChatOption[];
+  next_node: ChatNode;
+  tokens_used: number;
+  cached: boolean;
+  should_request_lead_capture?: boolean;
+  should_show_qr?: boolean;
+}
+
+export type TreCurrency = 'BOB' | 'USD' | 'UFV';
+
+export type TreCreditType =
+  | 'vivienda'
+  | 'vivienda_interes_social'
+  | 'consumo'
+  | 'pyme'
+  | 'microcredito'
+  | 'vehiculo'
+  | 'otro';
+
+export type TreRateModality =
+  | 'variable_tre_spread'
+  | 'fija'
+  | 'mixta_fija_luego_variable';
+
+export type TreReviewFrequency = 'mensual' | 'trimestral' | 'semestral' | 'anual';
+
+export type TreSemaphore =
+  | 'coincide_bcb'
+  | 'posible_exceso'
+  | 'inconsistente_fija_regulada';
+
+export interface TreEntry {
+  period: string; // YYYY-MM
+  tre_mn: number; // % anual BOB
+  tre_me: number; // % anual USD
+  tre_ufv: number; // % anual UFV
+  published_at: string; // YYYY-MM-DD
+  source: string;
+  verified?: boolean;
+}
+
+export interface TreAuditInput {
+  currency: TreCurrency;
+  creditType: TreCreditType;
+  rateModality: TreRateModality;
+  referencePeriod: string; // YYYY-MM (desembolso o última revisión)
+  targetPeriod?: string; // YYYY-MM (opcional, por defecto último disponible)
+  initialRateOrSpreadPct: number; // Tasa total inicial o Spread pactado (%)
+  isSpreadOnly?: boolean; // true si el valor ingresado es solo Spread; false si es tasa total inicial
+  reviewFrequency: TreReviewFrequency;
+  previousInstallmentBs: number;
+  currentInstallmentBs: number;
+  bankName?: string;
+  orderId?: string | null;
+  customerName?: string | null;
+}
+
+export interface TreAuditResult {
+  id: string;
+  created_at: string;
+  input: TreAuditInput;
+  semaphore: TreSemaphore;
+  semaphoreLabel: string;
+  referencePeriod: string;
+  currentPeriod: string;
+  treInitialPct: number;
+  treCurrentPct: number;
+  deltaPercentagePoints: number;
+  deltaBasisPoints: number;
+  theoreticalRateInitialPct: number;
+  theoreticalRateCurrentPct: number;
+  estimatedInstallmentIncreasePct: number;
+  actualInstallmentIncreaseBs: number;
+  actualInstallmentIncreasePct: number;
+  excessGapPct: number;
+  observations: string[];
+  whatsappSummary: string;
+  expressReportBlock: string;
+}

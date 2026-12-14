@@ -1,0 +1,313 @@
+import type { ChatNode, ChatOption, FinancialNewsItem, Product } from '@/types';
+
+export const EXPRESS_PRODUCT_ID = 'diagnostico-express-cuota';
+export const EXPRESS_PRODUCT_SLUG = 'diagnostico-express-cuota';
+
+export const FINANCIAL_NEWS_BOLIVIA: FinancialNewsItem[] = [
+  {
+    title: 'ASFI aclara prohibición de alzas unilaterales en créditos vigentes (DS 5776 / Ley 393)',
+    summary:
+      'La ASFI enfatizó que los nuevos techos de tasa aplican solo a operaciones nuevas; los créditos suscritos con anterioridad mantienen inalterables sus tasas y condiciones originales.',
+    impact:
+      'Si tu crédito vigente sufrió un alza fuera de contrato, puedes exigir corrección inmediata en el Punto de Reclamo (PR) y ante ASFI.',
+    dateLabel: 'Aviso ASFI · Normativa vigente',
+  },
+  {
+    title: 'Diferimientos y reprogramación sin multas ni capitalización (Ley 1670 / DS 5503-5630)',
+    summary:
+      'La normativa de alivio financiero prohíbe a las entidades cobrar multas, penalidades o capitalizar intereses diferidos al reestructurar planes de pago.',
+    impact:
+      'Si tu cuota subió tras un diferimiento o ajuste de seguro, es sujeto a reclamación formal ingresando tu PR.',
+    dateLabel: 'ASFI · Alivio al Prestatario',
+  },
+  {
+    title: 'Cálculo mensual de la TRe (BCB) y obligación de notificación previa (RNSF ASFI)',
+    summary:
+      'Bajo la Ley N° 393 y disposiciones del BCB, la TRe refleja el costo promedio mensual de los depósitos. En créditos a tasa variable (TRe + Spread), todo ajuste debe ser simétrico y notificado.',
+    impact:
+      'Permite auditar si el banco aplicó correctamente la TRe oficial del BCB o si corresponde reclamo por falta de información.',
+    dateLabel: 'BCB / ASFI · Tasa de Referencia',
+  },
+];
+
+export const EXPRESS_PRODUCT: Product = {
+  id: EXPRESS_PRODUCT_ID,
+  slug: EXPRESS_PRODUCT_SLUG,
+  name: 'Diagnóstico Express de Cuota',
+  subtitle:
+    'Escaneo de tu plan de pagos y pagos iniciales con experto + ruta para bajar tu cuota, reprogramar o reclamar ante ASFI en <24h',
+  price_bs: 45,
+  original_price_bs: 90,
+  delivery_time: 'Menos de 24 horas hábiles directo a tu WhatsApp',
+  guarantee:
+    'Garantía 100% transparente: si tu crédito no tiene margen de ahorro ni base reclamable, te devolvemos tus Bs. 45.',
+  qr_image_url: '/qr-pago.svg',
+  active: true,
+  knowledge_base: {
+    summary:
+      'Un experto realiza el escaneo de tu plan de pagos y pagos iniciales para detectar exactamente por qué cambió tu cuota (TRE, tasas, comisiones o seguros). Te entregamos la ruta clara para bajar tu cuota mediante reprogramación o reclamo formal ante tu banco / ASFI, más el PLUS: Verificamos la cobertura de tu seguro.',
+    benefits: [
+      'Escaneo técnico de tu plan de pagos y pagos iniciales para ubicar diferencias exactas en capital, tasa (TRE) y comisiones.',
+      'Estrategia concreta para bajar tu cuota: evaluamos si te conviene reprogramación, refinanciamiento o reclamo formal ante el banco / ASFI.',
+      'PLUS: Verificamos la cobertura de tu seguro (desgravamen, cesantía u otro) para saber cuánto pagas y cómo te cubre realmente.',
+      'Guion y nota modelo lista para presentar en el Punto de Reclamo (PRM) de tu entidad sin perder tiempo en filas.',
+    ],
+    includes: [
+      'Escaneo de tu plan de pagos, pagos iniciales y último aviso de cuota',
+      'Cálculo exacto de ahorro potencial y opciones de reprogramación para bajar tu cuota',
+      'Evaluación de viabilidad para reclamo formal en PRM / ASFI',
+      'PLUS: Verificamos la cobertura de tu seguro y qué cubre en tu crédito',
+    ],
+    deliveryTime: 'Menos de 24 horas hábiles (lunes a sábado)',
+    guarantee:
+      'Si tras escanear tu plan de pagos confirmamos que tu cuota está 100% correcta y sin margen de mejora, te devolvemos los Bs. 45 íntegros.',
+    asfiContext: [
+      'La Recopilación de Normas para Servicios Financieros (RNSF) de ASFI protege el derecho del consumidor financiero a recibir información clara, veraz y desglosada sobre tasas, TRE y seguros.',
+      'Cualquier modificación en primas de seguro (desgravamen, cesantía, todo riesgo) o comisiones debe estar respaldada contractualmente y comunicada oportunamente.',
+      'Todas las entidades reguladas en Bolivia cuentan con un Punto de Reclamo (PRM) obligatorio con plazos definidos; ante falta de respuesta o negativa sin sustento, procede el escalamiento a la Defensoría del Consumidor Financiero de ASFI.',
+      'Siempre es posible evaluar una reprogramación para bajar la cuota mensual o verificar si la transición a tasa variable (tasa base + TRE) fue aplicada conforme a contrato.',
+    ],
+    commonObjections: {
+      desconfianza_qr:
+        'Totalmente seguro. Al confirmar se genera tu código único ORD-XXXX, validamos tu transferencia QR en minutos y te respaldamos con garantía de devolución del 100% si no encontramos margen de mejora.',
+      banco_no_hace_caso:
+        'Por normativa ASFI, todo banco debe registrar y responder tu reclamo en su Punto de Reclamo (PRM) con código de seguimiento. Con nuestro escaneo de plan de pagos llevas el sustento técnico para exigir respuesta, escalar a ASFI o negociar una reprogramación.',
+      cuanto_bajo_cuota:
+        'Depende de tu tasa, seguros y plazo, pero al detectar cobros por TRE, seguros mal aplicados o estructurar una reprogramación se logran reducciones reales del 8% al 25% mensual. En tu Diagnóstico Express calculamos tu cifra exacta en Bs.',
+      precio:
+        'Bs. 45 es un pago único simbólico —menos que una sola diferencia mensual de tu cuota— que incluye escaneo de tu plan de pagos y pagos iniciales, ruta ASFI/reprogramación y el PLUS: Verificamos la cobertura de tu seguro.',
+      tiempo_respuesta:
+        'Recibes tu informe personalizado en menos de 24 horas hábiles directo en tu WhatsApp, listo para presentarlo en tu banco.',
+    },
+    upsell: {
+      name: 'Asesoría Completa + Acompañamiento PRM / ASFI',
+      price_bs: 250,
+      description:
+        'Si tu Diagnóstico Express confirma margen alto de reclamo o reprogramación, puedes optar por nuestro acompañamiento integral 1 a 1.',
+      benefits: [
+        'Redacción personalizada de carta formal para Punto de Reclamo (PRM) o ASFI',
+        'Revisión integral de contrato, adendas y pólizas de seguro',
+        'Estrategia de negociación para reprogramación para bajar tu cuota o compra de deuda',
+        'Seguimiento directo por WhatsApp hasta recibir respuesta formal del banco',
+      ],
+    },
+  },
+};
+
+export const BOLIVIA_BANKS: string[] = [
+  'Banco Unión',
+  'Banco Nacional de Bolivia (BNB)',
+  'Banco Mercantil Santa Cruz (BMSC)',
+  'Banco Bisa',
+  'Banco Económico',
+  'Banco Ganadero',
+  'BancoSol',
+  'Banco FIE',
+  'Banco Prodem',
+  'Cooperativa / IFD / Otro',
+];
+
+export interface PlaybookNodeConfig {
+  node: ChatNode;
+  name: string;
+  goal: string;
+  defaultMessage: string;
+  defaultOptions: ChatOption[];
+}
+
+export const PLAYBOOK_NODES: Record<ChatNode, PlaybookNodeConfig> = {
+  1: {
+    node: 1,
+    name: 'Gancho / Bienvenida',
+    goal: 'Captar atención en <3s y segmentar intención con 1 toque.',
+    defaultMessage:
+      '¡Hola! 👋 Si subió la cuota de tu crédito en Bolivia, un experto escanea tu plan de pagos y pagos iniciales para bajar tu cuota (reprogramación o reclamo ASFI) + verifica tu seguro. ¿Qué prefieres hacer?',
+    defaultOptions: [
+      { label: 'Quiero mi Diagnóstico Express (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Cómo revisan mi plan de pagos y seguro?', intent: 'resolve_doubt', next_node: 2 },
+      { label: '¿Cuánto puedo bajar mi cuota?', intent: 'resolve_doubt', next_node: 3 },
+    ],
+  },
+  2: {
+    node: 2,
+    name: 'Calificación Express',
+    goal: 'Conectar el problema del crédito con su necesidad real en 1 turno.',
+    defaultMessage:
+      'Escaneamos tu plan de pagos y pagos iniciales para detectar alzas por TRE, comisiones o seguros, evaluar reprogramación para bajar cuota o reclamo ASFI, y verificar cómo te cubre tu seguro. ¿Qué buscas priorizar?',
+    defaultOptions: [
+      { label: 'Pedir Diagnóstico Express ahora (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+      { label: 'Bajar mi cuota / Reprogramación', intent: 'resolve_doubt', next_node: 3 },
+      { label: 'Reclamo ante el banco / ASFI', intent: 'resolve_doubt', next_node: 3 },
+    ],
+  },
+  3: {
+    node: 3,
+    name: 'Propuesta y Objeciones',
+    goal: 'Resolver fricción con dato exacto + garantía y empujar cierre QR.',
+    defaultMessage:
+      'Por Bs. 45 (garantía 100%) escaneamos tu plan de pagos y pagos iniciales en <24h, te damos la ruta para bajar tu cuota o reclamar ante ASFI y verificamos la cobertura de tu seguro. ¿Generamos tu QR?',
+    defaultOptions: [
+      { label: 'Sí, pásame el QR (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Y si el banco no me hace caso?', intent: 'objection', next_node: 3 },
+      { label: '¿Es seguro pagar por QR?', intent: 'objection', next_node: 3 },
+    ],
+  },
+  4: {
+    node: 4,
+    name: 'Cierre y Cobro QR',
+    goal: 'Capturar datos mínimos, banco, caso y plan de pagos, y mostrar QR.',
+    defaultMessage:
+      '¡Excelente decisión! Completa tus datos rápidos, selecciona tu banco y, si lo tienes a mano, sube tu plan de pagos para generar tu QR de Bs. 45.',
+    defaultOptions: [
+      { label: 'Ya tengo mis datos listos para el QR', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Es seguro pagar por QR?', intent: 'objection', next_node: 3 },
+      { label: 'Prefiero hablar por WhatsApp primero', intent: 'whatsapp_rescue', next_node: 6 },
+    ],
+  },
+  5: {
+    node: 5,
+    name: 'Validación y Post-venta',
+    goal: 'Dar tranquilidad inmediata tras el pago y preparar entrega.',
+    defaultMessage:
+      '¡Recibido! Tu orden está en validación. Verificaremos todos los puntos y cambios correspondientes a la normativa legal, ASFI y de tu banco (plan de pagos, seguro y reprogramación).',
+    defaultOptions: [
+      { label: '¿Qué documento debo tener a mano?', intent: 'resolve_doubt', next_node: 5 },
+      { label: 'Ver Asesoría Completa (upsell)', intent: 'upsell_inquiry', next_node: 5 },
+    ],
+  },
+  6: {
+    node: 6,
+    name: 'Rescate / Abandono',
+    goal: 'Recuperar la venta o capturar WhatsApp y motivo real.',
+    defaultMessage:
+      'Entiendo tus dudas. Si prefieres, déjanos tu WhatsApp o dime qué te frena del Diagnóstico Express (Bs. 45) para ayudarte sin compromiso.',
+    defaultOptions: [
+      { label: 'Sí, quiero intentar con el QR (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Cuánto demora el informe?', intent: 'resolve_doubt', next_node: 3 },
+      { label: 'Prefiero contacto por WhatsApp', intent: 'whatsapp_rescue', next_node: 6 },
+    ],
+  },
+};
+
+export interface CachedQuickReply {
+  keywords: string[];
+  message: string;
+  options: ChatOption[];
+  next_node: ChatNode;
+}
+
+/**
+ * Respuestas cacheadas ($0 tokens) para chips frecuentes bajo Regla A-R-P (<=45 palabras).
+ */
+export const CACHED_QUICK_REPLIES: Record<string, CachedQuickReply> = {
+  como_funciona: {
+    keywords: ['como funciona', 'como revisan', 'por que sube', 'sube la cuota', 'que revisan'],
+    message:
+      'Un experto escanea tu plan de pagos y pagos iniciales para detectar alzas por TRE, seguros o comisiones. Recibes en <24h opciones para bajar tu cuota, reclamo ASFI y PLUS: Verificamos la cobertura de tu seguro por Bs. 45. ¿Empezamos?',
+    options: [
+      { label: 'Sí, quiero el Diagnóstico (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Cuánto puedo bajar mi cuota?', intent: 'resolve_doubt', next_node: 3 },
+      { label: '¿Y si el banco no me hace caso?', intent: 'objection', next_node: 3 },
+    ],
+    next_node: 2,
+  },
+  cuanto_bajar: {
+    keywords: ['cuanto puedo bajar', 'cuanto ahorro', 'cuanto baja', 'bajar mi cuota', 'reprogramacion'],
+    message:
+      'Según tu tasa, seguros y plazo, entre ajustes por TRE/seguros y reprogramación suele lograrse un alivio de 8% a 25% mensual. Por Bs. 45 escaneamos tu plan de pagos en 24h con garantía 100%. ¿Generamos tu QR?',
+    options: [
+      { label: 'Sí, pásame el QR (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Qué necesito enviar después?', intent: 'resolve_doubt', next_node: 3 },
+      { label: '¿Y si no hay margen de ahorro?', intent: 'objection', next_node: 3 },
+    ],
+    next_node: 3,
+  },
+  desconfianza_qr: {
+    keywords: ['seguro pagar', 'confiar', 'qr', 'estafa', 'desconfianza'],
+    message:
+      'Totalmente seguro. Al confirmar emitimos tu código único ORD-XXXX, validamos tu pago en minutos y te respaldamos con garantía: si no hallamos margen de mejora, te devolvemos tus Bs. 45. ¿Te muestro el QR?',
+    options: [
+      { label: 'Sí, generar mi QR ahora', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Cuánto tarda el informe?', intent: 'resolve_doubt', next_node: 3 },
+      { label: 'Prefiero hablar por WhatsApp', intent: 'whatsapp_rescue', next_node: 6 },
+    ],
+    next_node: 3,
+  },
+  banco_no_hace_caso: {
+    keywords: ['no me hace caso', 'banco no', 'asfi', 'prm', 'reclamo'],
+    message:
+      'Por norma ASFI, todo banco debe responder tu reclamo en su Punto de Reclamo (PRM) con código oficial. Con el escaneo de tu plan de pagos llevas sustento técnico para exigir respuesta, escalar a ASFI o reprogramar. ¿Lo activamos?',
+    options: [
+      { label: 'Sí, quiero mi Diagnóstico (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+      { label: 'Ver Asesoría Completa (acompañamiento)', intent: 'upsell_inquiry', next_node: 3 },
+      { label: '¿Es seguro pagar por QR?', intent: 'objection', next_node: 3 },
+    ],
+    next_node: 3,
+  },
+  precio_objecion: {
+    keywords: ['caro', 'por que 45', 'precio', 'gratis', 'descuento'],
+    message:
+      'Bs. 45 es un pago único simbólico —menor a una sola diferencia mensual— que incluye escaneo de tu plan de pagos y pagos iniciales, ruta de reprogramación/ASFI y el PLUS: Verificamos la cobertura de tu seguro. Garantía 100%. ¿Lo pedimos?',
+    options: [
+      { label: 'Sí, pásame el QR (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Qué incluye exactamente?', intent: 'resolve_doubt', next_node: 3 },
+      { label: 'Prefiero contacto por WhatsApp', intent: 'whatsapp_rescue', next_node: 6 },
+    ],
+    next_node: 3,
+  },
+  documentos_necesarios: {
+    keywords: ['documento', 'enviar despues', 'que necesito', 'requisitos', 'plan de pagos', 'scan', 'escaneo'],
+    message:
+      'Solo necesitas foto o PDF de tu plan de pagos y pagos iniciales (y tu póliza/aviso si lo tienes). Con eso escaneamos tu caso, evaluamos reprogramación/ASFI y verificamos cómo te cubre tu seguro en <24h. ¿Generamos tu QR?',
+    options: [
+      { label: 'Sí, generar QR ahora', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Cuánto demora el informe?', intent: 'resolve_doubt', next_node: 3 },
+      { label: '¿Es seguro pagar por QR?', intent: 'objection', next_node: 3 },
+    ],
+    next_node: 3,
+  },
+  tiempo_entrega: {
+    keywords: ['cuanto tarda', 'demora', 'tiempo', 'cuando llega'],
+    message:
+      'Entregamos tu Diagnóstico Express en menos de 24 horas hábiles directo a tu WhatsApp, con el escaneo de tu plan de pagos, verificación de cobertura de tu seguro y pasos listos para actuar. ¿Te genero el QR de Bs. 45?',
+    options: [
+      { label: 'Sí, pásame el QR ahora', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Qué documentos envío?', intent: 'resolve_doubt', next_node: 3 },
+      { label: '¿Y si no hay margen de ahorro?', intent: 'objection', next_node: 3 },
+    ],
+    next_node: 3,
+  },
+  upsell_asesoria: {
+    keywords: ['asesoria completa', 'acompanamiento', 'carta', 'upsell'],
+    message:
+      'La Asesoría Completa (Bs. 250) incluye redacción de carta PRM/ASFI, revisión total de contrato y seguimiento 1 a 1. Recomendamos iniciar con el Diagnóstico Express (Bs. 45) para escanear primero tu plan de pagos. ¿Empezamos?',
+    options: [
+      { label: 'Empezar con Diagnóstico (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+      { label: '¿Cuánto puedo bajar mi cuota?', intent: 'resolve_doubt', next_node: 3 },
+    ],
+    next_node: 3,
+  },
+};
+
+export const FAQ_ITEMS = [
+  {
+    question: '¿Por qué subió la cuota de mi crédito en Bolivia si yo tenía una cuota estable?',
+    answer:
+      'En muchos créditos en Bolivia, tras un periodo inicial de tasa fija se activa una tasa variable (Tasa Base + TRE), o se ajustan primas de seguro de desgravamen, cesantía o comisiones administrativas.',
+  },
+  {
+    question: '¿Qué incluye el escaneo de mi plan de pagos y la verificación de mi seguro?',
+    answer:
+      'Un experto revisa tus pagos iniciales y tu plan de pagos actual para detectar diferencias de cálculo, evaluar una reprogramación para bajar tu cuota o un reclamo ante tu banco/ASFI, y además te explicamos de forma sencilla qué seguro estás pagando y cómo te cubre.',
+  },
+  {
+    question: '¿Puedo reclamar ante mi banco o la ASFI si detectan un cobro indebido?',
+    answer:
+      'Sí. Toda entidad regulada en Bolivia tiene un Punto de Reclamo (PRM) obligatorio. Si tu plan de pagos o seguros muestran inconsistencias o falta de información clara, puedes presentar reclamo formal con respaldo técnico y escalar a la Defensoría del Consumidor Financiero de ASFI.',
+  },
+  {
+    question: '¿Qué obtengo por los Bs. 45 del Diagnóstico Express?',
+    answer:
+      'En menos de 24 horas hábiles recibes un informe claro por WhatsApp con: la causa exacta del cambio de cuota, tu ahorro potencial mensual/anual, si te conviene reclamo PRM/ASFI o reprogramación, y la verificación sencilla de tu seguro. Incluye garantía 100% si no hay margen de mejora.',
+  },
+];

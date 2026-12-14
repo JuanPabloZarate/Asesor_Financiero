@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" fill="none">
+  <!-- Icon -->
+  <rect width="72" height="72" x="4" y="4" rx="18" fill="#0F172A"/>
+  <path d="M35 23H26.5C21.2533 23 17 27.2533 17 32.5V47.5C17 52.7467 21.2533 57 26.5 57H35" stroke="#F8FAFC" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M40 57L49.5 23L59 57" stroke="#10B981" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M43.5 46H55.5" stroke="#34D399" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Wordmark -->
+  <text x="92" y="39" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="26" font-weight="800" fill="#0F172A" letter-spacing="-0.5">Crédito Asesor</text>
+  <text x="92" y="59" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700" fill="#059669" letter-spacing="1.4">BOLIVIA · DEFENSA Y CUOTA JUSTA</text>
+</svg>
