@@ -193,11 +193,11 @@ export default function FreeDiagnostic({
             <Calculator className="h-5 w-5" />
           </div>
           <div>
-            <span className="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-              100% Gratuito · 60 segundos
+            <span className="inline-block rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-rose-700">
+              ¿Subió tu cuota? · Gratis en 60 seg
             </span>
             <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-              Calcula cuánto podrías bajar tu cuota
+              Verifica el cambio y descubre cómo solucionarlo
             </h2>
           </div>
         </div>
@@ -211,7 +211,7 @@ export default function FreeDiagnostic({
                 htmlFor="cuota-actual"
                 className="block text-xs font-bold uppercase tracking-wide text-slate-600"
               >
-                1. Cuota mensual aproximada (Bs.)
+                1. ¿Cuál era tu cuota anterior? (Bs.)
               </label>
               <span className="text-[11px] font-medium text-slate-400">
                 Toca o escribe un monto aprox.
@@ -260,7 +260,7 @@ export default function FreeDiagnostic({
                 htmlFor="aumento-cuota"
                 className="block text-xs font-bold uppercase tracking-wide text-slate-600"
               >
-                2. ¿Cuánto subió aprox.?
+                2. ¿Cuánto te subieron la cuota?
               </label>
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
                 <button
@@ -335,7 +335,7 @@ export default function FreeDiagnostic({
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3.5 text-base font-extrabold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-70"
           >
             <Sparkles className="h-5 w-5" />
-            {loading ? 'Analizando tu caso...' : 'Ver mi diagnóstico gratuito ahora'}
+            {loading ? 'Analizando el cambio en tu cuota...' : 'Verificar si el aumento es correcto'}
           </button>
 
           <p className="text-center text-[11px] text-slate-500">
