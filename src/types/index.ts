@@ -16,6 +16,7 @@ export type OrderStatus =
 
 export type CreditType =
   | 'vivienda'
+  | 'vivienda_social'
   | 'consumo'
   | 'pyme'
   | 'vehiculo'

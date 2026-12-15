@@ -44,6 +44,7 @@ const BANKS = [
 
 const CREDIT_TYPES: { id: CreditType; label: string }[] = [
   { id: 'vivienda', label: 'Vivienda' },
+  { id: 'vivienda_social', label: 'Vivienda Social' },
   { id: 'consumo', label: 'Consumo' },
   { id: 'pyme', label: 'PyME / Micro' },
   { id: 'vehiculo', label: 'Vehículo' },

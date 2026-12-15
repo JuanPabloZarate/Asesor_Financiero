@@ -3,6 +3,7 @@ import { EXPRESS_PRODUCT_SLUG, FINANCIAL_NEWS_BOLIVIA } from '@/data/knowledgeBa
 
 const CREDIT_LABELS: Record<CreditType, string> = {
   vivienda: 'Crédito de Vivienda',
+  vivienda_social: 'Crédito de Vivienda Social',
   consumo: 'Crédito de Consumo',
   pyme: 'Crédito PyME / Productivo',
   vehiculo: 'Crédito Vehicular',
