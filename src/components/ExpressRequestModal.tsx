@@ -433,7 +433,7 @@ export default function ExpressRequestModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl bg-white/10 p-2 text-slate-300 transition hover:bg-white/20 hover:text-white"
+              className="shrink-0 rounded-xl bg-white/10 p-2 text-slate-300 transition hover:bg-white/20 hover:text-white"
               aria-label="Cerrar solicitud"
             >
               <X className="h-5 w-5" />
@@ -518,7 +518,7 @@ export default function ExpressRequestModal({
                 />
 
                 {!paymentPlanFileName ? (
-                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
                       type="button"
                       disabled={phase !== 'form'}
@@ -724,7 +724,7 @@ export default function ExpressRequestModal({
                     </div>
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                        Pago QR Simple Bolivia
+                        Pago QR Simple
                       </p>
                       <p className="text-xs font-extrabold text-slate-900">
                         {createdOrder
@@ -750,7 +750,7 @@ export default function ExpressRequestModal({
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={customQrUrl}
-                          alt="Código QR Simple Bolivia Bs. 45"
+                          alt="Código QR Simple Bs. 45"
                           className="h-40 w-40 object-contain"
                           onError={() => setCustomQrError(true)}
                         />
@@ -759,7 +759,7 @@ export default function ExpressRequestModal({
                           viewBox="0 0 21 21"
                           className="h-40 w-40"
                           role="img"
-                          aria-label="Código QR Simple Bolivia Bs. 45"
+                          aria-label="Código QR Simple Bs. 45"
                         >
                           <rect width="21" height="21" fill="#ffffff" />
                           {fallbackMatrix.map((row, r) =>
@@ -779,7 +779,7 @@ export default function ExpressRequestModal({
                         </svg>
                       )}
                       <p className="mt-2 text-center text-[11px] leading-snug text-slate-600">
-                        Escanea desde cualquier app bancaria de Bolivia (BNB, Unión, Mercantil, BCP, Bisa, FIE, Ganadero o Yape).
+                        Escanea desde cualquier app bancaria (BNB, Unión, Mercantil, BCP, Bisa, FIE, Ganadero o Yape).
                       </p>
                     </div>
 

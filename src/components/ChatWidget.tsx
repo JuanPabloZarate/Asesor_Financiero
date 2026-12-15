@@ -219,7 +219,7 @@ export default function ChatWidget({
             session_id: sessionId || 'local',
             role: 'assistant',
             content:
-              '¡Hola! Estoy aquí para ayudarte con la cuota de tu crédito en Bolivia. ¿Quieres ver cómo funciona el Diagnóstico Express (45 Bs.) o prefieres que revisemos tu cuota?',
+              '¡Hola! Estoy aquí para ayudarte con la cuota de tu crédito. ¿Quieres ver cómo funciona el Diagnóstico Express (45 Bs.) o prefieres que revisemos tu cuota?',
             options_shown: [
               { label: 'Quiero mi Diagnóstico Express (45 Bs.)', intent: 'fast_track_buy', next_node: 4 },
               { label: '¿Cómo pueden bajar mi cuota?', intent: 'resolve_doubt', next_node: 2 },
@@ -567,7 +567,7 @@ export default function ChatWidget({
               </div>
               <div>
                 <h3 className="text-sm font-extrabold leading-tight">
-                  Crédito Asesor Bolivia
+                  Crédito Asesor
                 </h3>
                 <p className="flex items-center gap-1 text-[11px] text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -804,10 +804,10 @@ export default function ChatWidget({
                 <Send className="h-4 w-4" />
               </button>
             </form>
-            <div className="mt-1.5 flex items-center justify-between px-1 text-[10px] text-slate-400">
+            <div className="mt-1.5 flex items-center justify-between gap-2 px-1 text-[10px] text-slate-400">
               <span className="flex items-center gap-1">
-                <ShieldCheck className="h-3 w-3 text-emerald-600" />
-                Confidencial · Normativa ASFI Bolivia
+                <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-600" />
+                Confidencial · Normativa ASFI
               </span>
               {!activeOrder && !showLeadForm && (
                 <button

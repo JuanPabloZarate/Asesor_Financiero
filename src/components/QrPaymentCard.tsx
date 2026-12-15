@@ -105,7 +105,7 @@ export default function QrPaymentCard({
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Pago QR Simple Bolivia
+              Pago QR Simple
             </p>
             <div className="flex items-center gap-1.5">
               <span className="text-sm font-bold text-slate-900">{orderCode}</span>
@@ -223,7 +223,7 @@ export default function QrPaymentCard({
               )}
             </div>
             <p className="mt-2 text-center text-[11px] leading-snug text-slate-600">
-              Escanea desde tu app bancaria en Bolivia (BNB, Unión, Mercantil, BCP, Bisa, FIE, Ganadero o Yape).
+              Escanea desde tu app bancaria (BNB, Unión, Mercantil, BCP, Bisa, FIE, Ganadero o Yape).
             </p>
           </div>
 
