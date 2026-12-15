@@ -64,7 +64,7 @@ function computeLocalAnalysis(
     likelyCauses: [
       'Variación en la TRe (Tasa de Referencia del BCB, Ley N° 393 y RNSF de ASFI): se ajusta según el costo promedio de depósitos del sistema y modifica créditos a tasa variable.',
       'Recálculo del seguro de desgravamen o primas de cesantía/comisiones aplicadas sin desglose claro.',
-      'Seguros accesorios o ajustes sin respaldo contractual, sujetos a reclamo formal en Punto de Reclamo (PR) ante el banco y ASFI.',
+      'Seguros accesorios o ajustes sin respaldo contractual, sujetos a reclamo formal en Punto de Reclamo (PRM) ante el banco y ASFI.',
     ],
     recommendedAction:
       'Escanea tu plan de pagos y pagos iniciales con un experto para validar reclamo ASFI o reprogramación y verificar la cobertura de tu seguro.',
@@ -227,7 +227,7 @@ function AnalisisContent() {
                   }`}
                 />
                 {isObservable
-                  ? 'Observable · Por encima del rango habitual'
+                  ? 'Observable · Fuera del rango habitual'
                   : 'Dentro de rango · Revisable en tasa y seguros'}
               </span>
               <Link
@@ -240,90 +240,157 @@ function AnalisisContent() {
             </div>
           </div>
 
-          {/* 1. Summary Cards: Cuota anterior vs Tope referencial vs Cuota actual */}
-          <section aria-label="Resumen de cuotas" className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Cuota anterior
-              </p>
-              <p className="mt-2 text-2xl font-extrabold text-slate-800 sm:text-3xl">
-                {currentInstallment.toLocaleString('es-BO')} Bs.
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Monto previo al incremento
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-xs">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                Tope referencial estimado
-              </p>
-              <p className="mt-2 text-2xl font-extrabold text-emerald-700 sm:text-3xl">
-                ~{maxRegulatoryTotalBs.toLocaleString('es-BO')} Bs.
-              </p>
-              <p className="mt-1 text-xs text-emerald-900/80">
-                Hasta +~{maxRegulatoryIncreaseBs.toLocaleString('es-BO')} Bs. (~6% habitual)
-              </p>
-            </div>
-
-            <div
-              className={`rounded-2xl border p-5 shadow-xs ${
-                isObservable
-                  ? 'border-rose-200 bg-rose-50/70'
-                  : 'border-amber-200 bg-amber-50/60'
-              }`}
-            >
-              <p
-                className={`text-xs font-bold uppercase tracking-wider ${
-                  isObservable ? 'text-rose-800' : 'text-amber-800'
-                }`}
-              >
-                Cuota actual
-              </p>
-              <p className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">
-                {totalWithIncrease.toLocaleString('es-BO')} Bs.
-              </p>
-              <p
-                className={`mt-1 text-xs font-semibold ${
-                  isObservable ? 'text-rose-900' : 'text-amber-900'
-                }`}
-              >
-                +{increaseAmount.toLocaleString('es-BO')} Bs./mes (+{increasePct}%)
-              </p>
-            </div>
-          </section>
-
-          {/* 2. Concise Verdict Card: ¿Qué pasó con tu cuota? */}
-          <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7">
-            <div className="flex items-start gap-3">
+          {/* 1. Prominent Initial Verdict & Legal/TRe Explanation (First Thing Read) */}
+          <section
+            aria-label="Diagnóstico inicial de cuota"
+            className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
+          >
+            <div className="flex items-start gap-3.5">
               <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                   isObservable
-                    ? 'bg-rose-100 text-rose-700'
-                    : 'bg-amber-100 text-amber-700'
+                    ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
+                    : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
                 }`}
               >
                 <ShieldAlert className="h-5 w-5" />
               </div>
-              <div className="space-y-3">
+
+              <div className="space-y-4">
                 <div>
-                  <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                    Evaluación preliminar · Referencia normativa y BCB
+                  </p>
+                  <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
                     {isObservable
-                      ? `Tu aumento supera el rango habitual por ~${excessBs.toLocaleString('es-BO')} Bs./mes`
-                      : 'Tu aumento está dentro del rango habitual, pero es revisable'}
+                      ? 'Tu cuota es observable y está fuera del rango de cambio'
+                      : 'Tu cuota está dentro del rango de cambio habitual, pero es revisable'}
                   </h2>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                    {isObservable
-                      ? `Tu cuota subió ${increaseAmount.toLocaleString('es-BO')} Bs. (+${increasePct}%), por encima del margen referencial de ~6% por TRe y seguros. Esto suele indicar recargos en pólizas, ajuste de tasa o cobros accesorios que conviene auditar.`
-                      : `Tu cuota subió ${increaseAmount.toLocaleString('es-BO')} Bs. (+${increasePct}%), dentro del margen referencial de ~6%. Aun así, puedes reclamar si no te notificaron el cambio o si te sumaron seguros no autorizados.`}
+                </div>
+
+                <div className="space-y-3 text-sm leading-relaxed text-slate-700">
+                  <p>
+                    {isObservable ? (
+                      <>
+                        Tu cuota mensual pasó de{' '}
+                        <strong className="text-slate-900">
+                          {currentInstallment.toLocaleString('es-BO')} Bs.
+                        </strong>{' '}
+                        a{' '}
+                        <strong className="text-slate-900">
+                          {totalWithIncrease.toLocaleString('es-BO')} Bs.
+                        </strong>{' '}
+                        (+{increaseAmount.toLocaleString('es-BO')} Bs./mes, equivalente a{' '}
+                        <strong className="text-slate-900">+{increasePct}%</strong>), superando el
+                        tope referencial estimado de{' '}
+                        <strong className="text-slate-900">
+                          ~{maxRegulatoryTotalBs.toLocaleString('es-BO')} Bs.
+                        </strong>{' '}
+                        en aproximadamente{' '}
+                        <strong className="text-amber-800">
+                          ~{excessBs.toLocaleString('es-BO')} Bs./mes
+                        </strong>
+                        .
+                      </>
+                    ) : (
+                      <>
+                        Tu cuota mensual pasó de{' '}
+                        <strong className="text-slate-900">
+                          {currentInstallment.toLocaleString('es-BO')} Bs.
+                        </strong>{' '}
+                        a{' '}
+                        <strong className="text-slate-900">
+                          {totalWithIncrease.toLocaleString('es-BO')} Bs.
+                        </strong>{' '}
+                        (+{increaseAmount.toLocaleString('es-BO')} Bs./mes, equivalente a{' '}
+                        <strong className="text-slate-900">+{increasePct}%</strong>), ubicándose
+                        dentro del tope referencial estimado de{' '}
+                        <strong className="text-slate-900">
+                          ~{maxRegulatoryTotalBs.toLocaleString('es-BO')} Bs.
+                        </strong>{' '}
+                        Aun así, conviene verificar si hubo notificación previa y desglose claro.
+                      </>
+                    )}
+                  </p>
+
+                  <p>
+                    <strong className="text-slate-900">¿Por qué es clave revisarlo?</strong> Bajo la{' '}
+                    <strong className="text-slate-900">Ley N° 393</strong> (Ley de Servicios
+                    Financieros), el <strong className="text-slate-900">DS N° 5776</strong> y la{' '}
+                    <strong className="text-slate-900">RNSF de ASFI</strong>, las entidades no pueden
+                    aplicar alzas unilaterales de tasa en créditos vigentes ni incorporar seguros o
+                    cargos sin respaldo contractual y aviso oportuno. En créditos a tasa variable, la{' '}
+                    <strong className="text-slate-900">TRe del BCB</strong> en moneda nacional (Bs.)
+                    para <strong className="text-slate-900">diciembre 2026</strong> (datos de
+                    referencia del 10/12/2026) se sitúa en{' '}
+                    <strong className="text-slate-900">3,78%</strong>, apenas{' '}
+                    <strong className="text-slate-900">+0,01 puntos porcentuales</strong> frente a
+                    noviembre 2026 (3,77%) y <strong className="text-slate-900">+0,12 pp</strong> en
+                    12 meses frente a diciembre 2025 (3,66%). Una variación tan acotada en la TRe
+                    suele indicar que el alza proviene de ajustes de primas (desgravamen o cesantía)
+                    o cobros accesorios que pueden observarse en el{' '}
+                    <strong className="text-slate-900">Punto de Reclamo (PRM)</strong> del banco y
+                    ante <strong className="text-slate-900">ASFI</strong>.
+                  </p>
+
+                  <p className="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                    <strong className="text-slate-800">Nota de estimación inicial (MVP):</strong>{' '}
+                    estos cálculos utilizan la serie referencial local de la TRe del BCB (diciembre
+                    2026: MN 3,78% · ME 3,19% · UFV 3,40%) y son orientativos hasta validar tu
+                    contrato, plan de pagos y la publicación oficial vigente.
                   </p>
                 </div>
 
-                <ul className="space-y-2 text-sm text-slate-700">
+                {/* Integrated Key Numbers */}
+                <div
+                  aria-label="Cifras clave de tu cuota"
+                  className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:grid-cols-3"
+                >
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Cuota anterior
+                    </p>
+                    <p className="mt-1 text-xl font-extrabold text-slate-800">
+                      {currentInstallment.toLocaleString('es-BO')} Bs.
+                    </p>
+                    <p className="text-xs text-slate-500">Monto previo al incremento</p>
+                  </div>
+
+                  <div className="sm:border-l sm:border-slate-200 sm:pl-4">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                      Tope referencial estimado
+                    </p>
+                    <p className="mt-1 text-xl font-extrabold text-emerald-700">
+                      ~{maxRegulatoryTotalBs.toLocaleString('es-BO')} Bs.
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      Hasta +~{maxRegulatoryIncreaseBs.toLocaleString('es-BO')} Bs. (~6% habitual)
+                    </p>
+                  </div>
+
+                  <div className="sm:border-l sm:border-slate-200 sm:pl-4">
+                    <p
+                      className={`text-[11px] font-bold uppercase tracking-wider ${
+                        isObservable ? 'text-amber-800' : 'text-slate-600'
+                      }`}
+                    >
+                      Cuota actual
+                    </p>
+                    <p className="mt-1 text-xl font-extrabold text-slate-900">
+                      {totalWithIncrease.toLocaleString('es-BO')} Bs.
+                    </p>
+                    <p className="text-xs font-semibold text-slate-700">
+                      +{increaseAmount.toLocaleString('es-BO')} Bs./mes (+{increasePct}%)
+                    </p>
+                  </div>
+                </div>
+
+                {/* 3 Possible Causes */}
+                <ul className="space-y-2 pt-1 text-sm text-slate-700">
                   <li className="flex items-start gap-2">
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
                     <span>
-                      <strong className="text-slate-900">Ajuste de tasa (TRe):</strong>{' '}
+                      <strong className="text-slate-900">Ajuste de tasa (TRe del BCB):</strong>{' '}
                       Solo aplica si tu crédito es a tasa variable y ya terminó tu periodo de tasa fija.
                     </span>
                   </li>
@@ -338,7 +405,7 @@ function AnalisisContent() {
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
                     <span>
                       <strong className="text-slate-900">Seguros o cargos adicionales:</strong>{' '}
-                      Coberturas accesorias no obligatorias que puedes dar de baja o reclamar ante el banco y ASFI.
+                      Coberturas accesorias no obligatorias que puedes dar de baja o reclamar vía PRM y ASFI.
                     </span>
                   </li>
                 </ul>
@@ -346,48 +413,48 @@ function AnalisisContent() {
             </div>
           </section>
 
-          {/* 3. Value Proposition + CTA */}
-          <section className="rounded-3xl bg-slate-900 p-6 text-white shadow-xl sm:p-8">
+          {/* 2. Value Proposition + CTA (Calm Soft Light Proposal Palette) */}
+          <section className="rounded-3xl border border-emerald-200 bg-white p-6 text-slate-900 shadow-xs sm:p-8">
             <div className="flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:items-center">
               <div className="space-y-5 lg:col-span-7">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                    Diagnóstico Express con tus datos reales
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                    Propuesta inicial de mejora · Diagnóstico Express
                   </span>
-                  <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                  <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                     Alivia tu cuota y valida si te cobran de más
                   </h2>
                 </div>
 
                 {/* Projected Monthly & Annual Savings */}
-                <div className="grid grid-cols-2 gap-4 rounded-2xl border border-slate-800 bg-slate-800/50 p-4">
+                <div className="grid grid-cols-2 gap-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-4">
                   <div>
-                    <p className="text-xs font-medium text-slate-300">
+                    <p className="text-xs font-medium text-slate-600">
                       Ahorro mensual proyectado
                     </p>
-                    <p className="mt-1 text-2xl font-extrabold text-emerald-400 sm:text-3xl">
+                    <p className="mt-1 text-2xl font-extrabold text-emerald-700 sm:text-3xl">
                       ~{result.estimatedMonthlySavingsMaxBs.toLocaleString('es-BO')} Bs.
-                      <span className="text-xs font-semibold text-slate-400">/mes</span>
+                      <span className="text-xs font-semibold text-slate-500">/mes</span>
                     </p>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-slate-600">
                       Cuota estimada:{' '}
-                      <strong className="text-white">
+                      <strong className="text-slate-900">
                         ~{newInstallment.toLocaleString('es-BO')} Bs.
                       </strong>
                     </p>
                   </div>
-                  <div className="border-l border-slate-700 pl-4">
-                    <p className="text-xs font-medium text-slate-300">
+                  <div className="border-l border-emerald-200 pl-4">
+                    <p className="text-xs font-medium text-slate-600">
                       Ahorro anual proyectado
                     </p>
-                    <p className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">
+                    <p className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
                       {result.estimatedAnnualSavingsMaxBs.toLocaleString('es-BO')} Bs.
-                      <span className="text-xs font-semibold text-slate-400">/año</span>
+                      <span className="text-xs font-semibold text-slate-500">/año</span>
                     </p>
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-slate-600">
                       De {currentAnnualBs.toLocaleString('es-BO')} a{' '}
-                      <strong className="text-emerald-300">
+                      <strong className="text-emerald-700">
                         ~{newAnnualBs.toLocaleString('es-BO')} Bs.
                       </strong>
                     </p>
@@ -395,32 +462,32 @@ function AnalisisContent() {
                 </div>
 
                 {/* 4 Concise Benefits */}
-                <ul className="space-y-2.5 text-sm text-slate-200">
+                <ul className="space-y-2.5 text-sm text-slate-700">
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>
-                      <strong className="text-white">Auditoría de cuota y tasa:</strong>{' '}
-                      Revisamos tu plan de pagos para confirmar si hay cobro excesivo.
+                      <strong className="text-slate-900">Auditoría de cuota y tasa:</strong>{' '}
+                      Revisamos tu plan de pagos frente a la TRe del BCB y la RNSF de ASFI.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>
-                      <strong className="text-white">Opciones de compra de deuda:</strong>{' '}
+                      <strong className="text-slate-900">Opciones de compra de deuda:</strong>{' '}
                       Identificamos bancos con menor cuota para migrar tu crédito.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>
-                      <strong className="text-white">Revisión de seguros:</strong>{' '}
+                      <strong className="text-slate-900">Revisión de seguros:</strong>{' '}
                       Detectamos seguros adicionales o recargos que puedes dar de baja.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>
-                      <strong className="text-white">Ruta lista ante banco y ASFI:</strong>{' '}
+                      <strong className="text-slate-900">Ruta lista ante PRM y ASFI:</strong>{' '}
                       Pasos claros para reclamo formal o reprogramación en menos de 24h.
                     </span>
                   </li>
@@ -428,17 +495,17 @@ function AnalisisContent() {
               </div>
 
               {/* Right CTA Card */}
-              <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6 lg:col-span-5">
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+              <div className="rounded-2xl border border-emerald-200 bg-slate-50 p-6 lg:col-span-5">
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
                   Precio de lanzamiento
                 </p>
                 <div className="mt-2 flex items-baseline gap-2.5">
-                  <span className="text-4xl font-extrabold text-white">Bs. 45</span>
+                  <span className="text-4xl font-extrabold text-slate-900">Bs. 45</span>
                   <span className="text-base font-bold text-slate-400 line-through">
                     Bs. 90
                   </span>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">
                   Garantía 100%: si no encontramos una mejora o ruta clara de alivio para tu cuota, te devolvemos tus Bs. 45.
                 </p>
 
@@ -446,7 +513,7 @@ function AnalisisContent() {
                   <button
                     type="button"
                     onClick={() => setExpressModalOpen(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-emerald-400"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
                   >
                     <span>Solicitar Diagnóstico Express · Bs. 45</span>
                     <ArrowRight className="h-4 w-4" />
@@ -455,9 +522,9 @@ function AnalisisContent() {
                   <button
                     type="button"
                     onClick={() => setChatOpen(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-3 text-xs font-bold text-white transition hover:bg-slate-800"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
                   >
-                    <MessageSquare className="h-4 w-4 text-emerald-400" />
+                    <MessageSquare className="h-4 w-4 text-emerald-600" />
                     <span>Tengo dudas · Hablar con un asesor</span>
                   </button>
                 </div>
