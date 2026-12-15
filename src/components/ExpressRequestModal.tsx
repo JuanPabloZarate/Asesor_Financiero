@@ -444,44 +444,8 @@ export default function ExpressRequestModal({
         {/* Body */}
         <div className="overflow-y-auto p-5 sm:p-6">
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* Columna Izquierda: Guía de Mejor Análisis + Plan de Pagos + Datos */}
+            {/* Columna Izquierda: Plan de Pagos + Datos */}
             <div className="space-y-4 lg:col-span-7">
-              {/* Guía visual de Mejor Análisis */}
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-                <p className="text-xs font-extrabold uppercase tracking-wide text-emerald-900">
-                  ¿Cómo logramos el mejor análisis para tu crédito?
-                </p>
-                <p className="mt-0.5 text-xs text-emerald-800">
-                  Con tu plan de pagos y estos datos rápidos, nuestro equipo revisa 3 puntos clave:
-                </p>
-                <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
-                  <div className="rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-emerald-100">
-                    <p className="text-[11px] font-extrabold text-slate-900">
-                      1. Tasa y TRe BCB
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
-                      Validamos si la subida de tu cuota coincide con la TRe oficial.
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-emerald-100">
-                    <p className="text-[11px] font-extrabold text-slate-900">
-                      2. Seguro de deuda
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
-                      Detectamos recargos o primas de desgravamen excesivas.
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-emerald-100">
-                    <p className="text-[11px] font-extrabold text-slate-900">
-                      3. Ruta de ahorro
-                    </p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
-                      Definimos reclamo ASFI, reprogramación o compra de deuda.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
               {/* Escaneo / Carga de Plan de Pagos */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
                 <div className="flex items-center justify-between gap-2">
@@ -778,9 +742,6 @@ export default function ExpressRequestModal({
                           )}
                         </svg>
                       )}
-                      <p className="mt-2 text-center text-[11px] leading-snug text-slate-600">
-                        Escanea desde cualquier app bancaria (BNB, Unión, Mercantil, BCP, Bisa, FIE, Ganadero o Yape).
-                      </p>
                     </div>
 
                     <input
