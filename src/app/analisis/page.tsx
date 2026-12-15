@@ -354,40 +354,6 @@ function AnalisisContent() {
                   </p>
                 </div>
 
-                {/* Projected Monthly & Annual Savings */}
-                <div className="grid grid-cols-2 gap-4 rounded-2xl border border-emerald-200/80 bg-slate-50/80 p-4">
-                  <div>
-                    <p className="text-xs font-medium text-slate-600">
-                      Cuota estimada con nosotros
-                    </p>
-                    <p className="mt-1 text-2xl font-extrabold text-emerald-700 sm:text-3xl">
-                      ~{newInstallment.toLocaleString('es-BO')} Bs.
-                      <span className="text-xs font-semibold text-slate-500">/mes</span>
-                    </p>
-                    <p className="mt-1 text-xs text-slate-600">
-                      Hoy pagas{' '}
-                      <strong className="text-slate-900">
-                        {totalWithIncrease.toLocaleString('es-BO')} Bs.
-                      </strong>
-                    </p>
-                  </div>
-                  <div className="border-l border-emerald-200 pl-4">
-                    <p className="text-xs font-medium text-slate-600">
-                      Ahorro anual estimado
-                    </p>
-                    <p className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                      ~{result.estimatedAnnualSavingsMaxBs.toLocaleString('es-BO')} Bs.
-                      <span className="text-xs font-semibold text-slate-500">/año</span>
-                    </p>
-                    <p className="mt-1 text-xs text-slate-600">
-                      Baja{' '}
-                      <strong className="text-emerald-700">
-                        ~{result.estimatedMonthlySavingsMaxBs.toLocaleString('es-BO')} Bs. al mes
-                      </strong>
-                    </p>
-                  </div>
-                </div>
-
                 {/* 5 Concise Benefits */}
                 <ul className="space-y-2.5 text-sm text-slate-700">
                   <li className="flex items-start gap-2.5">
@@ -463,88 +429,6 @@ function AnalisisContent() {
                   </button>
                 </div>
               </div>
-            </div>
-          </section>
-
-          {/* 3. ¿Cómo lo haremos? — Plan de Rescate en 3 Frentes */}
-          <section
-            aria-label="Cómo lo haremos"
-            className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
-          >
-            <div className="flex flex-col gap-2 border-b border-slate-100 pb-5 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                  Proceso transparente · Entrega en menos de 24h
-                </p>
-                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
-                  ¿Cómo lo haremos? Tu Plan de Rescate en 3 Frentes
-                </h2>
-              </div>
-              <span className="inline-flex w-fit items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
-                Todo incluido por Bs. 49
-              </span>
-            </div>
-
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-sm font-extrabold text-white">
-                  1
-                </span>
-                <h3 className="mt-3 text-base font-extrabold text-slate-900">
-                  Auditoría de Seguros
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  Revisamos si tienes pagos de <strong className="text-slate-900">seguro de desgravamen que no cumple</strong> con tu cobertura y detectamos <strong className="text-slate-900">seguros adicionales opcionales</strong> que ya puedes dejar de pagar para bajar tu cuota desde el próximo mes.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-sm font-extrabold text-white">
-                  2
-                </span>
-                <h3 className="mt-3 text-base font-extrabold text-slate-900">
-                  Nota ante Banco / ASFI
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  Preparamos tu <strong className="text-slate-900">nota formal de verificación de cuota</strong> lista para presentar en el Punto de Reclamo (PRM) de tu banco y, de corresponder, escalar a la <strong className="text-slate-900">ASFI</strong> con respaldo técnico.
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 text-sm font-extrabold text-white">
-                  3
-                </span>
-                <h3 className="mt-3 text-base font-extrabold text-slate-900">
-                  Bancos para Compra de Deuda
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  Cruzamos tu caso con opciones vigentes del sistema financiero para mostrarte <strong className="text-slate-900">qué bancos pueden comprar tu deuda</strong> con una mejor tasa y cuánto bajaría tu cuota real.
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-5 sm:flex-row sm:items-center">
-              <div className="space-y-1 text-xs text-slate-700">
-                <p>
-                  <strong className="text-slate-900">¿Qué necesitas enviar?</strong> Solo foto o PDF de tu{' '}
-                  <strong className="text-slate-900">Plan de Pagos actual</strong> y tu{' '}
-                  <strong className="text-slate-900">último comprobante de cuota</strong>.
-                </p>
-                <p>
-                  <strong className="text-slate-900">¿Qué recibes en &lt;24h?</strong> Informe de ahorro + lista de bancos candidatos + nota lista para presentar.{' '}
-                  <span className="text-slate-600">
-                    (Si luego prefieres que nosotros hagamos la gestión completa por ti, puedes activar el acompañamiento opcional por Bs. 250).
-                  </span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setExpressModalOpen(true)}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
-              >
-                <span>Iniciar por Bs. 49</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
             </div>
           </section>
         </div>
