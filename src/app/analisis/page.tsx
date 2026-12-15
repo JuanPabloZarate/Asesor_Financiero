@@ -83,8 +83,8 @@ function AnalisisContent() {
   const parsedCuota = cuotaParam ? Number(cuotaParam) : NaN;
   const parsedAumento = aumentoParam ? Number(aumentoParam) : NaN;
 
-  const initialCuota = Number.isFinite(parsedCuota) && parsedCuota > 0 ? parsedCuota : 3200;
-  const initialAumento = Number.isFinite(parsedAumento) && parsedAumento >= 0 ? parsedAumento : 280;
+  const initialCuota = Number.isFinite(parsedCuota) && parsedCuota > 0 ? parsedCuota : 3000;
+  const initialAumento = Number.isFinite(parsedAumento) && parsedAumento >= 0 ? parsedAumento : 300;
 
   const [analysis, setAnalysis] = useState<{
     input: DiagnosticInput;
@@ -122,28 +122,21 @@ function AnalisisContent() {
   }, [cuotaParam, initialCuota, initialAumento]);
 
   const { input, result } = analysis;
-  const currentInstallment = input.currentInstallmentBs || 3200;
+  const currentInstallment = input.currentInstallmentBs || 3000;
   const increaseAmount = input.increaseAmountBs ?? 0;
   const totalWithIncrease = currentInstallment + increaseAmount;
+  const increasePct =
+    currentInstallment > 0
+      ? Number(((increaseAmount / currentInstallment) * 100).toFixed(1))
+      : 0;
 
-  const treMaxBs =
-    increaseAmount > 0
-      ? Math.min(
-          increaseAmount,
-          Math.max(50, Math.round((increaseAmount * 0.65) / 10) * 10)
-        )
-      : Math.round((currentInstallment * 0.05) / 10) * 10;
-  const insuranceEstBs =
-    increaseAmount > 0
-      ? Math.max(20, Math.round((increaseAmount * 0.25) / 10) * 10)
-      : Math.max(20, Math.round((currentInstallment * 0.025) / 10) * 10);
-  const accidentInsuranceEstBs =
-    increaseAmount > 0
-      ? Math.max(20, Math.round((increaseAmount * 0.15) / 10) * 10)
-      : 30;
-  const maxRegulatoryIncreaseBs =
-    treMaxBs + insuranceEstBs + accidentInsuranceEstBs;
+  const maxRegulatoryIncreaseBs = Math.max(
+    50,
+    Math.round((currentInstallment * 0.06) / 10) * 10
+  );
   const maxRegulatoryTotalBs = currentInstallment + maxRegulatoryIncreaseBs;
+  const isObservable = increaseAmount > maxRegulatoryIncreaseBs;
+  const excessBs = Math.max(0, increaseAmount - maxRegulatoryIncreaseBs);
 
   const newInstallment = Math.max(
     100,
@@ -205,10 +198,10 @@ function AnalisisContent() {
                 <span>Volver al simulador</span>
               </Link>
               <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                Análisis detallado de tu cuota de crédito
+                ¿Qué pasó con tu cuota?
               </h1>
               <p className="mt-1 text-sm text-slate-600">
-                Tu cuota subió de{' '}
+                Subió de{' '}
                 <strong className="text-slate-900">
                   {currentInstallment.toLocaleString('es-BO')} Bs.
                 </strong>{' '}
@@ -216,14 +209,26 @@ function AnalisisContent() {
                 <strong className="text-slate-900">
                   {totalWithIncrease.toLocaleString('es-BO')} Bs.
                 </strong>{' '}
-                (+{increaseAmount.toLocaleString('es-BO')} Bs./mes).
+                (+{increaseAmount.toLocaleString('es-BO')} Bs./mes · +{increasePct}%).
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
-                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-                {result.viabilityLabel}
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${
+                  isObservable
+                    ? 'border-amber-200 bg-amber-50 text-amber-800'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                }`}
+              >
+                <Sparkles
+                  className={`h-3.5 w-3.5 ${
+                    isObservable ? 'text-amber-600' : 'text-emerald-600'
+                  }`}
+                />
+                {isObservable
+                  ? 'Observable · Por encima del rango habitual'
+                  : 'Dentro de rango · Revisable en tasa y seguros'}
               </span>
               <Link
                 href="/"
@@ -235,7 +240,7 @@ function AnalisisContent() {
             </div>
           </div>
 
-          {/* 1. Summary Cards: Cuota anterior vs Máximo regulatorio vs Cuota actual */}
+          {/* 1. Summary Cards: Cuota anterior vs Tope referencial vs Cuota actual */}
           <section aria-label="Resumen de cuotas" className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
@@ -245,100 +250,99 @@ function AnalisisContent() {
                 {currentInstallment.toLocaleString('es-BO')} Bs.
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Monto base previo al incremento
+                Monto previo al incremento
               </p>
             </div>
 
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-xs">
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                Máximo regulatorio estimado
+                Tope referencial estimado
               </p>
               <p className="mt-2 text-2xl font-extrabold text-emerald-700 sm:text-3xl">
                 ~{maxRegulatoryTotalBs.toLocaleString('es-BO')} Bs.
               </p>
               <p className="mt-1 text-xs text-emerald-900/80">
-                Tope referencial (+~{maxRegulatoryIncreaseBs.toLocaleString('es-BO')} Bs.)
+                Hasta +~{maxRegulatoryIncreaseBs.toLocaleString('es-BO')} Bs. (~6% habitual)
               </p>
             </div>
 
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-xs">
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-800">
+            <div
+              className={`rounded-2xl border p-5 shadow-xs ${
+                isObservable
+                  ? 'border-rose-200 bg-rose-50/70'
+                  : 'border-amber-200 bg-amber-50/60'
+              }`}
+            >
+              <p
+                className={`text-xs font-bold uppercase tracking-wider ${
+                  isObservable ? 'text-rose-800' : 'text-amber-800'
+                }`}
+              >
                 Cuota actual
               </p>
               <p className="mt-2 text-2xl font-extrabold text-slate-950 sm:text-3xl">
                 {totalWithIncrease.toLocaleString('es-BO')} Bs.
               </p>
-              <p className="mt-1 text-xs font-semibold text-amber-900">
-                Incremento de +{increaseAmount.toLocaleString('es-BO')} Bs./mes
+              <p
+                className={`mt-1 text-xs font-semibold ${
+                  isObservable ? 'text-rose-900' : 'text-amber-900'
+                }`}
+              >
+                +{increaseAmount.toLocaleString('es-BO')} Bs./mes (+{increasePct}%)
               </p>
             </div>
           </section>
 
-          {/* 2. Breakdown of Possible Causes */}
-          <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+          {/* 2. Concise Verdict Card: ¿Qué pasó con tu cuota? */}
+          <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-7">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  isObservable
+                    ? 'bg-rose-100 text-rose-700'
+                    : 'bg-amber-100 text-amber-700'
+                }`}
+              >
                 <ShieldAlert className="h-5 w-5" />
               </div>
-              <div>
-                <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
-                  Desglose de posibles causas del aumento
-                </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  ASFI prohíbe alzas unilaterales en créditos vigentes (DS 5776 / Ley 393). Este es el desglose estimado de los conceptos que suelen explicar el ajuste:
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
-                    1. TRe (BCB / Ley 393)
-                  </span>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                    ~{treMaxBs.toLocaleString('es-BO')} Bs.
-                  </span>
+              <div className="space-y-3">
+                <div>
+                  <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
+                    {isObservable
+                      ? `Tu aumento supera el rango habitual por ~${excessBs.toLocaleString('es-BO')} Bs./mes`
+                      : 'Tu aumento está dentro del rango habitual, pero es revisable'}
+                  </h2>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                    {isObservable
+                      ? `Tu cuota subió ${increaseAmount.toLocaleString('es-BO')} Bs. (+${increasePct}%), por encima del margen referencial de ~6% por TRe y seguros. Esto suele indicar recargos en pólizas, ajuste de tasa o cobros accesorios que conviene auditar.`
+                      : `Tu cuota subió ${increaseAmount.toLocaleString('es-BO')} Bs. (+${increasePct}%), dentro del margen referencial de ~6%. Aun así, puedes reclamar si no te notificaron el cambio o si te sumaron seguros no autorizados.`}
+                  </p>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  Aplica solo si tu crédito tiene tasa variable (TRe + Spread fijo) y ya venció el periodo de tasa fija inicial.
-                </p>
-              </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
-                    2. Desgravamen / Cesantía
-                  </span>
-                  <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
-                    ~{insuranceEstBs.toLocaleString('es-BO')} Bs.
-                  </span>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  Recálculo de prima sobre saldo deudor o ajuste de cobertura que debe estar respaldado en tu póliza y plan de pagos.
-                </p>
+                <ul className="space-y-2 text-sm text-slate-700">
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+                    <span>
+                      <strong className="text-slate-900">Ajuste de tasa (TRe):</strong>{' '}
+                      Solo aplica si tu crédito es a tasa variable y ya terminó tu periodo de tasa fija.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+                    <span>
+                      <strong className="text-slate-900">Desgravamen o cesantía:</strong>{' '}
+                      Recálculo de la prima del seguro sobre tu saldo deudor.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
+                    <span>
+                      <strong className="text-slate-900">Seguros o cargos adicionales:</strong>{' '}
+                      Coberturas accesorias no obligatorias que puedes dar de baja o reclamar ante el banco y ASFI.
+                    </span>
+                  </li>
+                </ul>
               </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold uppercase tracking-wide text-slate-700">
-                    3. Seguros adicionales
-                  </span>
-                  <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800">
-                    ~{accidentInsuranceEstBs.toLocaleString('es-BO')} Bs.
-                  </span>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  Seguros de accidentes o cargos accesorios no obligatorios que puedes dar de baja o reclamar si no los autorizaste.
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-xs leading-relaxed text-slate-700">
-              Si tu cuota subió por encima del tope regulatorio o incluye{' '}
-              <strong className="text-slate-900">diferimientos o ajustes sin respaldo</strong>,
-              puede proceder un <strong className="text-slate-900">Punto de Reclamo (PR)</strong>{' '}
-              ante tu banco y escalamiento a ASFI.
             </div>
           </section>
 
