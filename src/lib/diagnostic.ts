@@ -99,7 +99,7 @@ export function calculateFreeDiagnostic(input: DiagnosticInput): DiagnosticResul
       : `Realizar el escaneo de tu plan de pagos y pagos iniciales${bankFragment} para evaluar reprogramación que baje tu cuota, detectar cobros revisables ante ASFI y verificar de forma sencilla tu seguro.`;
 
   const hookSummary =
-    `Para tu ${creditLabel}${bankFragment} (cuota actual Bs. ${installment.toLocaleString('es-BO')}), estimamos un alivio potencial de Bs. ${estimatedMonthlySavingsMinBs} a Bs. ${estimatedMonthlySavingsMaxBs}/mes (hasta Bs. ${estimatedAnnualSavingsMaxBs.toLocaleString('es-BO')}/año). Con el Diagnóstico Express (Bs. 45) un experto escanea tu plan de pagos y pagos iniciales en <24h, evalúa reprogramación o reclamo ASFI y verifica la cobertura de tu seguro.`;
+    `Para tu ${creditLabel}${bankFragment} (cuota actual Bs. ${installment.toLocaleString('es-BO')}), estimamos un alivio potencial de Bs. ${estimatedMonthlySavingsMinBs} a Bs. ${estimatedMonthlySavingsMaxBs}/mes (hasta Bs. ${estimatedAnnualSavingsMaxBs.toLocaleString('es-BO')}/año). Con el Diagnóstico Express (Bs. 49) un experto escanea tu plan de pagos y pagos iniciales en <24h, evalúa reprogramación o reclamo ASFI y verifica la cobertura de tu seguro.`;
 
   return {
     viability,

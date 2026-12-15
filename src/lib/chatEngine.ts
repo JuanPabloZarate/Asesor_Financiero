@@ -121,7 +121,7 @@ function buildFastTrackResponse(session: ChatSession, product: Product): ChatEng
       `¡Listo! Para activar tu ${product.name} (Bs. ${product.price_bs}, escaneo de plan de pagos + verificación de seguro), completa tus datos, banco y sube tu plan de pagos si lo tienes.`
     ),
     options: [
-      { label: '¿Qué incluye por Bs. 45?', intent: 'resolve_doubt', next_node: 3 },
+      { label: '¿Qué incluye por Bs. 49?', intent: 'resolve_doubt', next_node: 3 },
       { label: '¿Cuánto demora la respuesta?', intent: 'resolve_doubt', next_node: 3 },
       { label: 'Prefiero hablar por WhatsApp', intent: 'whatsapp_rescue', next_node: 6 },
     ],
@@ -181,10 +181,10 @@ function buildDeterministicResponse(
   ) {
     return {
       message: enforceWordLimit(
-        `${diagPrefix}un experto escanea tu plan de pagos y pagos iniciales para bajar tu cuota (reprogramación o reclamo ASFI) y verificar cómo te cubre tu seguro. Cuesta Bs. 45. ¿Lo activamos?`
+        `${diagPrefix}un experto escanea tu plan de pagos y pagos iniciales para bajar tu cuota (reprogramación o reclamo ASFI) y verificar cómo te cubre tu seguro. Cuesta Bs. 49. ¿Lo activamos?`
       ),
       options: [
-        { label: 'Sí, quiero mi Diagnóstico (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+        { label: 'Sí, quiero mi Diagnóstico (Bs. 49)', intent: 'fast_track_buy', next_node: 4 },
         { label: '¿Cuánto puedo bajar mi cuota?', intent: 'resolve_doubt', next_node: 3 },
         { label: '¿Es seguro pagar por QR?', intent: 'objection', next_node: 3 },
       ],
@@ -198,7 +198,7 @@ function buildDeterministicResponse(
   if (currentNode === 1) {
     const node1 = PLAYBOOK_NODES[1];
     const msg = session.diagnostic_context?.estimatedMonthlySavingsMaxBs
-      ? `${diagPrefix}por Bs. 45 escaneamos tu plan de pagos y pagos iniciales para bajar tu cuota (reprogramación o reclamo ASFI) y verificar tu seguro. ¿Lo activamos?`
+      ? `${diagPrefix}por Bs. 49 escaneamos tu plan de pagos y pagos iniciales para bajar tu cuota (reprogramación o reclamo ASFI) y verificar tu seguro. ¿Lo activamos?`
       : node1.defaultMessage;
     return {
       message: enforceWordLimit(msg),
@@ -215,7 +215,7 @@ function buildDeterministicResponse(
       `${diagPrefix}con el ${product.name} (Bs. ${product.price_bs}, garantía 100%) escaneamos tu plan de pagos y pagos iniciales para bajar tu cuota (reprogramación o reclamo ASFI) y verificar tu seguro. ¿Empezamos?`
     ),
     options: [
-      { label: 'Sí, solicitar Diagnóstico (Bs. 45)', intent: 'fast_track_buy', next_node: 4 },
+      { label: 'Sí, solicitar Diagnóstico (Bs. 49)', intent: 'fast_track_buy', next_node: 4 },
       { label: '¿Cuánto puedo bajar mi cuota?', intent: 'resolve_doubt', next_node: 3 },
       { label: '¿Y si el banco no me hace caso?', intent: 'objection', next_node: 3 },
     ],

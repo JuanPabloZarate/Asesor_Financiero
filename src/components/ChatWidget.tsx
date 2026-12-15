@@ -175,7 +175,7 @@ export default function ChatWidget({
               )
             : data.reply.options;
           const cleanContent = isFromSolicitar
-            ? `¡Perfecto! Ya tengo tu cálculo (cuota aprox. ${params.diag?.input.currentInstallmentBs} Bs., suba ${params.diag?.input.increaseAmountBs || 0} Bs.). Completa estos datos rápidos abajo para generar tu orden y activar tu Diagnóstico Express (Bs. 45):`
+            ? `¡Perfecto! Ya tengo tu cálculo (cuota aprox. ${params.diag?.input.currentInstallmentBs} Bs., suba ${params.diag?.input.increaseAmountBs || 0} Bs.). Completa estos datos rápidos abajo para generar tu orden y activar tu Diagnóstico Express (Bs. 49):`
             : data.reply.message;
 
           const assistantMsg: ChatMessage = {
@@ -219,9 +219,9 @@ export default function ChatWidget({
             session_id: sessionId || 'local',
             role: 'assistant',
             content:
-              '¡Hola! Estoy aquí para ayudarte con la cuota de tu crédito. ¿Quieres ver cómo funciona el Diagnóstico Express (45 Bs.) o prefieres que revisemos tu cuota?',
+              '¡Hola! Estoy aquí para ayudarte con la cuota de tu crédito. ¿Quieres ver cómo funciona el Diagnóstico Express (49 Bs.) o prefieres que revisemos tu cuota?',
             options_shown: [
-              { label: 'Quiero mi Diagnóstico Express (45 Bs.)', intent: 'fast_track_buy', next_node: 4 },
+              { label: 'Quiero mi Diagnóstico Express (49 Bs.)', intent: 'fast_track_buy', next_node: 4 },
               { label: '¿Cómo pueden bajar mi cuota?', intent: 'resolve_doubt', next_node: 2 },
             ],
             node_at_time: 1,
@@ -672,7 +672,7 @@ export default function ChatWidget({
                 <div className="mb-2.5 flex items-center gap-2">
                   <UserCheck className="h-4 w-4 text-emerald-600" />
                   <p className="text-xs font-extrabold text-slate-900">
-                    Datos rápidos para tu Diagnóstico Express (45 Bs.)
+                    Datos rápidos para tu Diagnóstico Express (49 Bs.)
                   </p>
                 </div>
                 <div className="space-y-2">
@@ -749,7 +749,7 @@ export default function ChatWidget({
                         Registrando solicitud...
                       </>
                     ) : (
-                      'Solicitar Diagnóstico Express (45 Bs.)'
+                      'Solicitar Diagnóstico Express (49 Bs.)'
                     )}
                   </button>
                 </div>
@@ -818,7 +818,7 @@ export default function ChatWidget({
                   }}
                   className="font-bold text-emerald-700 hover:underline"
                 >
-                  Ir directo al Express (45 Bs.)
+                  Ir directo al Express (49 Bs.)
                 </button>
               )}
             </div>

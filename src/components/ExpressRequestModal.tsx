@@ -179,7 +179,7 @@ export default function ExpressRequestModal({
 
   const customQrUrl = process.env.NEXT_PUBLIC_QR_IMAGE_URL || '/qr-pago.png';
   const fallbackMatrix = useMemo(
-    () => generateFallbackQrMatrix('CREDITO-ASESOR-EXPRESS-45'),
+    () => generateFallbackQrMatrix('CREDITO-ASESOR-EXPRESS-49'),
     []
   );
 
@@ -750,7 +750,7 @@ export default function ExpressRequestModal({
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={customQrUrl}
-                          alt="Código QR Simple Bs. 45"
+                          alt="Código QR Simple Bs. 49"
                           className="h-40 w-40 object-contain"
                           onError={() => setCustomQrError(true)}
                         />
@@ -759,7 +759,7 @@ export default function ExpressRequestModal({
                           viewBox="0 0 21 21"
                           className="h-40 w-40"
                           role="img"
-                          aria-label="Código QR Simple Bs. 45"
+                          aria-label="Código QR Simple Bs. 49"
                         >
                           <rect width="21" height="21" fill="#ffffff" />
                           {fallbackMatrix.map((row, r) =>
@@ -812,7 +812,7 @@ export default function ExpressRequestModal({
                     <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
                       <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                       <span>
-                        Garantía 100%: si no hay mejora, devolvemos tus Bs. 45.
+                        Garantía 100%: si no hay mejora, devolvemos tus Bs. 49.
                       </span>
                     </div>
                   </div>
