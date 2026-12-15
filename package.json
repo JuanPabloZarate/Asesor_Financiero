@@ -12,7 +12,9 @@
     "release": "node scripts/release.mjs",
     "release:patch": "node scripts/release.mjs patch",
     "release:minor": "node scripts/release.mjs minor",
-    "release:major": "node scripts/release.mjs major"
+    "release:major": "node scripts/release.mjs major",
+    "deploy": "npx vercel --yes",
+    "deploy:prod": "npm run check && npx vercel --prod --yes"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
