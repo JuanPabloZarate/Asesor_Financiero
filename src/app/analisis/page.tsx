@@ -125,10 +125,6 @@ function AnalisisContent() {
   const currentInstallment = input.currentInstallmentBs || 3000;
   const increaseAmount = input.increaseAmountBs ?? 0;
   const totalWithIncrease = currentInstallment + increaseAmount;
-  const increasePct =
-    currentInstallment > 0
-      ? Number(((increaseAmount / currentInstallment) * 100).toFixed(1))
-      : 0;
 
   const maxRegulatoryIncreaseBs = Math.max(
     50,
@@ -142,8 +138,6 @@ function AnalisisContent() {
     100,
     totalWithIncrease - result.estimatedMonthlySavingsMaxBs
   );
-  const currentAnnualBs = totalWithIncrease * 12;
-  const newAnnualBs = newInstallment * 12;
 
   const diagnosticPayload: DiagnosticPayload = {
     input,
@@ -208,8 +202,12 @@ function AnalisisContent() {
                 a{' '}
                 <strong className="text-slate-900">
                   {totalWithIncrease.toLocaleString('es-BO')} Bs.
-                </strong>{' '}
-                (+{increaseAmount.toLocaleString('es-BO')} Bs./mes · +{increasePct}%).
+                </strong>
+                , un alza de{' '}
+                <strong className="text-slate-900">
+                  +{increaseAmount.toLocaleString('es-BO')} Bs. al mes
+                </strong>
+                .
               </p>
             </div>
 
@@ -259,12 +257,12 @@ function AnalisisContent() {
               <div className="space-y-4">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                    Evaluación preliminar · Referencia normativa y BCB
+                    Diagnóstico de cuota · Referencia BCB y ASFI
                   </p>
                   <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
                     {isObservable
-                      ? 'Tu cuota es observable y está fuera del rango de cambio'
-                      : 'Tu cuota está dentro del rango de cambio habitual, pero es revisable'}
+                      ? 'Tu cuota subió por encima de lo habitual y es observable'
+                      : 'Tu cuota subió dentro del rango habitual, pero conviene revisarla'}
                   </h2>
                 </div>
 
@@ -272,72 +270,62 @@ function AnalisisContent() {
                   <p>
                     {isObservable ? (
                       <>
-                        Tu cuota mensual pasó de{' '}
+                        Tu cuota pasó de{' '}
                         <strong className="text-slate-900">
                           {currentInstallment.toLocaleString('es-BO')} Bs.
                         </strong>{' '}
                         a{' '}
                         <strong className="text-slate-900">
                           {totalWithIncrease.toLocaleString('es-BO')} Bs.
-                        </strong>{' '}
-                        (+{increaseAmount.toLocaleString('es-BO')} Bs./mes, equivalente a{' '}
-                        <strong className="text-slate-900">+{increasePct}%</strong>), superando el
-                        tope referencial estimado de{' '}
+                        </strong>
+                        , un incremento de{' '}
+                        <strong className="text-slate-900">
+                          +{increaseAmount.toLocaleString('es-BO')} Bs. al mes
+                        </strong>
+                        . Supera el tope referencial de{' '}
                         <strong className="text-slate-900">
                           ~{maxRegulatoryTotalBs.toLocaleString('es-BO')} Bs.
                         </strong>{' '}
-                        en aproximadamente{' '}
+                        en{' '}
                         <strong className="text-amber-800">
-                          ~{excessBs.toLocaleString('es-BO')} Bs./mes
+                          ~{excessBs.toLocaleString('es-BO')} Bs. al mes
                         </strong>
                         .
                       </>
                     ) : (
                       <>
-                        Tu cuota mensual pasó de{' '}
+                        Tu cuota pasó de{' '}
                         <strong className="text-slate-900">
                           {currentInstallment.toLocaleString('es-BO')} Bs.
                         </strong>{' '}
                         a{' '}
                         <strong className="text-slate-900">
                           {totalWithIncrease.toLocaleString('es-BO')} Bs.
-                        </strong>{' '}
-                        (+{increaseAmount.toLocaleString('es-BO')} Bs./mes, equivalente a{' '}
-                        <strong className="text-slate-900">+{increasePct}%</strong>), ubicándose
-                        dentro del tope referencial estimado de{' '}
+                        </strong>
+                        , un incremento de{' '}
+                        <strong className="text-slate-900">
+                          +{increaseAmount.toLocaleString('es-BO')} Bs. al mes
+                        </strong>
+                        . Se ubica dentro del tope referencial de{' '}
                         <strong className="text-slate-900">
                           ~{maxRegulatoryTotalBs.toLocaleString('es-BO')} Bs.
-                        </strong>{' '}
-                        Aun así, conviene verificar si hubo notificación previa y desglose claro.
+                        </strong>
+                        , pero conviene verificar si hubo aviso previo y desglose claro.
                       </>
                     )}
                   </p>
 
                   <p>
-                    <strong className="text-slate-900">¿Por qué es clave revisarlo?</strong> Bajo la{' '}
-                    <strong className="text-slate-900">Ley N° 393</strong> (Ley de Servicios
-                    Financieros), el <strong className="text-slate-900">DS N° 5776</strong> y la{' '}
-                    <strong className="text-slate-900">RNSF de ASFI</strong>, las entidades no pueden
-                    aplicar alzas unilaterales de tasa en créditos vigentes ni incorporar seguros o
-                    cargos sin respaldo contractual y aviso oportuno. En créditos a tasa variable, la{' '}
-                    <strong className="text-slate-900">TRe del BCB</strong> en moneda nacional (Bs.)
-                    para <strong className="text-slate-900">diciembre 2026</strong> (datos de
-                    referencia del 10/12/2026) se sitúa en{' '}
-                    <strong className="text-slate-900">3,78%</strong>, apenas{' '}
-                    <strong className="text-slate-900">+0,01 puntos porcentuales</strong> frente a
-                    noviembre 2026 (3,77%) y <strong className="text-slate-900">+0,12 pp</strong> en
-                    12 meses frente a diciembre 2025 (3,66%). Una variación tan acotada en la TRe
-                    suele indicar que el alza proviene de ajustes de primas (desgravamen o cesantía)
-                    o cobros accesorios que pueden observarse en el{' '}
-                    <strong className="text-slate-900">Punto de Reclamo (PRM)</strong> del banco y
-                    ante <strong className="text-slate-900">ASFI</strong>.
-                  </p>
-
-                  <p className="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-                    <strong className="text-slate-800">Nota de estimación inicial (MVP):</strong>{' '}
-                    estos cálculos utilizan la serie referencial local de la TRe del BCB (diciembre
-                    2026: MN 3,78% · ME 3,19% · UFV 3,40%) y son orientativos hasta validar tu
-                    contrato, plan de pagos y la publicación oficial vigente.
+                    <strong className="text-slate-900">¿Por qué revisarlo?</strong> Según la{' '}
+                    <strong className="text-slate-900">Ley N° 393</strong>, el{' '}
+                    <strong className="text-slate-900">DS N° 5776</strong> y la normativa de{' '}
+                    <strong className="text-slate-900">ASFI</strong>, los bancos no pueden subir tu
+                    tasa de forma unilateral ni sumar seguros o cargos sin respaldo en tu contrato y
+                    aviso previo. Además, la{' '}
+                    <strong className="text-slate-900">TRe del BCB</strong> en bolivianos casi no se
+                    movió en diciembre 2026, por lo que un alza fuerte suele venir de recargos en
+                    seguros o cobros adicionales que puedes reclamar ante el banco y{' '}
+                    <strong className="text-slate-900">ASFI</strong>.
                   </p>
                 </div>
 
@@ -358,13 +346,13 @@ function AnalisisContent() {
 
                   <div className="sm:border-l sm:border-slate-200 sm:pl-4">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                      Tope referencial estimado
+                      Tope referencial
                     </p>
                     <p className="mt-1 text-xl font-extrabold text-emerald-700">
                       ~{maxRegulatoryTotalBs.toLocaleString('es-BO')} Bs.
                     </p>
                     <p className="text-xs text-slate-600">
-                      Hasta +~{maxRegulatoryIncreaseBs.toLocaleString('es-BO')} Bs. (~6% habitual)
+                      Hasta +~{maxRegulatoryIncreaseBs.toLocaleString('es-BO')} Bs. al mes
                     </p>
                   </div>
 
@@ -380,35 +368,10 @@ function AnalisisContent() {
                       {totalWithIncrease.toLocaleString('es-BO')} Bs.
                     </p>
                     <p className="text-xs font-semibold text-slate-700">
-                      +{increaseAmount.toLocaleString('es-BO')} Bs./mes (+{increasePct}%)
+                      +{increaseAmount.toLocaleString('es-BO')} Bs. al mes
                     </p>
                   </div>
                 </div>
-
-                {/* 3 Possible Causes */}
-                <ul className="space-y-2 pt-1 text-sm text-slate-700">
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
-                    <span>
-                      <strong className="text-slate-900">Ajuste de tasa (TRe del BCB):</strong>{' '}
-                      Solo aplica si tu crédito es a tasa variable y ya terminó tu periodo de tasa fija.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                    <span>
-                      <strong className="text-slate-900">Desgravamen o cesantía:</strong>{' '}
-                      Recálculo de la prima del seguro sobre tu saldo deudor.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
-                    <span>
-                      <strong className="text-slate-900">Seguros o cargos adicionales:</strong>{' '}
-                      Coberturas accesorias no obligatorias que puedes dar de baja o reclamar vía PRM y ASFI.
-                    </span>
-                  </li>
-                </ul>
               </div>
             </div>
           </section>
@@ -420,42 +383,71 @@ function AnalisisContent() {
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                    Propuesta inicial de mejora · Diagnóstico Express
+                    Diagnóstico Express · Plan de alivio
                   </span>
                   <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                     Alivia tu cuota y valida si te cobran de más
                   </h2>
                 </div>
 
+                {/* Core Concise Proposal in Bs. */}
+                <div className="space-y-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-4 text-sm text-slate-700">
+                  <p>
+                    <strong className="text-slate-900">
+                      Hoy tu cuota subió {increaseAmount.toLocaleString('es-BO')} Bs.
+                    </strong>{' '}
+                    y pagas{' '}
+                    <strong className="text-slate-900">
+                      {totalWithIncrease.toLocaleString('es-BO')} Bs. al mes
+                    </strong>
+                    .
+                  </p>
+                  <p>
+                    <strong className="text-emerald-800">
+                      Con nosotros puedes bajar a ~{newInstallment.toLocaleString('es-BO')} Bs. al mes
+                    </strong>{' '}
+                    con un ahorro de{' '}
+                    <strong className="text-emerald-800">
+                      ~{result.estimatedMonthlySavingsMaxBs.toLocaleString('es-BO')} Bs. cada mes
+                    </strong>
+                    .
+                  </p>
+                  <p>
+                    <strong className="text-slate-900">
+                      Ahorro anual estimado de ~{result.estimatedAnnualSavingsMaxBs.toLocaleString('es-BO')} Bs.
+                    </strong>
+                  </p>
+                </div>
+
                 {/* Projected Monthly & Annual Savings */}
-                <div className="grid grid-cols-2 gap-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-4">
+                <div className="grid grid-cols-2 gap-4 rounded-2xl border border-emerald-200/80 bg-slate-50/80 p-4">
                   <div>
                     <p className="text-xs font-medium text-slate-600">
-                      Ahorro mensual proyectado
+                      Cuota estimada con nosotros
                     </p>
                     <p className="mt-1 text-2xl font-extrabold text-emerald-700 sm:text-3xl">
-                      ~{result.estimatedMonthlySavingsMaxBs.toLocaleString('es-BO')} Bs.
+                      ~{newInstallment.toLocaleString('es-BO')} Bs.
                       <span className="text-xs font-semibold text-slate-500">/mes</span>
                     </p>
                     <p className="mt-1 text-xs text-slate-600">
-                      Cuota estimada:{' '}
+                      Hoy pagas{' '}
                       <strong className="text-slate-900">
-                        ~{newInstallment.toLocaleString('es-BO')} Bs.
+                        {totalWithIncrease.toLocaleString('es-BO')} Bs.
                       </strong>
                     </p>
                   </div>
                   <div className="border-l border-emerald-200 pl-4">
                     <p className="text-xs font-medium text-slate-600">
-                      Ahorro anual proyectado
+                      Ahorro anual estimado
                     </p>
                     <p className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                      {result.estimatedAnnualSavingsMaxBs.toLocaleString('es-BO')} Bs.
+                      ~{result.estimatedAnnualSavingsMaxBs.toLocaleString('es-BO')} Bs.
                       <span className="text-xs font-semibold text-slate-500">/año</span>
                     </p>
                     <p className="mt-1 text-xs text-slate-600">
-                      De {currentAnnualBs.toLocaleString('es-BO')} a{' '}
+                      Baja{' '}
                       <strong className="text-emerald-700">
-                        ~{newAnnualBs.toLocaleString('es-BO')} Bs.
+                        ~{result.estimatedMonthlySavingsMaxBs.toLocaleString('es-BO')} Bs. al mes
                       </strong>
                     </p>
                   </div>
@@ -467,7 +459,7 @@ function AnalisisContent() {
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>
                       <strong className="text-slate-900">Auditoría de cuota y tasa:</strong>{' '}
-                      Revisamos tu plan de pagos frente a la TRe del BCB y la RNSF de ASFI.
+                      Revisamos tu plan de pagos frente a la TRe del BCB y la normativa de ASFI.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
@@ -487,7 +479,7 @@ function AnalisisContent() {
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>
-                      <strong className="text-slate-900">Ruta lista ante PRM y ASFI:</strong>{' '}
+                      <strong className="text-slate-900">Ruta lista ante el banco y ASFI:</strong>{' '}
                       Pasos claros para reclamo formal o reprogramación en menos de 24h.
                     </span>
                   </li>
@@ -506,7 +498,7 @@ function AnalisisContent() {
                   </span>
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  Garantía 100%: si no encontramos una mejora o ruta clara de alivio para tu cuota, te devolvemos tus Bs. 45.
+                  Garantía total: si no encontramos una mejora o ruta clara de alivio para tu cuota, te devolvemos tus Bs. 45.
                 </p>
 
                 <div className="mt-5 space-y-3">
