@@ -194,7 +194,7 @@ export default function QrPaymentCard({
                 <img
                   src={customQrUrl}
                   alt={`Código QR de pago para orden ${orderCode}`}
-                  className="h-36 w-36 object-contain"
+                  className="h-48 w-auto max-w-full object-contain"
                   onError={() => setCustomQrError(true)}
                 />
               ) : (

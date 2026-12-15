@@ -41,7 +41,7 @@ export const EXPRESS_PRODUCT: Product = {
   delivery_time: 'Menos de 24 horas hábiles directo a tu WhatsApp',
   guarantee:
     'Garantía 100% transparente: si tu crédito no tiene margen de ahorro ni base reclamable, te devolvemos tus Bs. 49.',
-  qr_image_url: '/qr-pago.svg',
+  qr_image_url: '/qr-pago.png',
   active: true,
   knowledge_base: {
     summary:

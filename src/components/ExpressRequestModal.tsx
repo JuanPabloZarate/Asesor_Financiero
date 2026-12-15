@@ -716,7 +716,7 @@ export default function ExpressRequestModal({
                         <img
                           src={customQrUrl}
                           alt="Código QR Simple Bs. 49"
-                          className="h-40 w-40 object-contain"
+                          className="h-52 w-auto max-w-full object-contain"
                           onError={() => setCustomQrError(true)}
                         />
                       ) : (
