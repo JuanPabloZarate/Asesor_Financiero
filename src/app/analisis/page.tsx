@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import ChatWidget, { type DiagnosticPayload } from '@/components/ChatWidget';
 import ExpressRequestModal from '@/components/ExpressRequestModal';
+import ProposalBuilder from '@/components/ProposalBuilder';
 import type { DiagnosticInput, DiagnosticResult } from '@/types';
 
 const STORAGE_KEY = 'credito_asesor_analisis';
@@ -431,6 +432,11 @@ function AnalisisContent() {
               </div>
             </div>
           </section>
+
+          <ProposalBuilder
+            defaultInstallmentBs={input.currentInstallmentBs}
+            defaultBankName={input.bankName}
+          />
         </div>
       </main>
 

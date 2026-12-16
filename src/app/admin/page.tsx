@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { ChatInsight, ChatSession, QROrder } from '@/types';
 import AdminTreModule from '@/components/AdminTreModule';
+import AdminKbModule from '@/components/AdminKbModule';
 
 interface AdminResponse {
   orders: QROrder[];
@@ -604,6 +605,9 @@ export default function AdminPage() {
 
         {/* TRe Audit & BCB Historical Series */}
         <AdminTreModule orders={data.orders} />
+
+        {/* Centros de Conocimiento (6 Mini-Apps) */}
+        <AdminKbModule />
       </main>
     </div>
   );

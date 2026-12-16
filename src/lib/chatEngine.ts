@@ -286,7 +286,7 @@ Devuelve ÚNICAMENTE JSON válido con esta forma exacta:
       : `Mensaje actual del cliente: "${userMessage}"`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       contents: `${systemPrompt}\n\n${userPrompt}`,
       config: {
         responseMimeType: 'application/json',
