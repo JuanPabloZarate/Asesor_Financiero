@@ -94,6 +94,51 @@ export const EXPRESS_PRODUCT: Product = {
   },
 };
 
+export const SPECIALIZED_AMORTIZATION_PRODUCT_ID =
+  'clase-especializada-amortizacion-129';
+export const SPECIALIZED_AMORTIZATION_PRODUCT_SLUG =
+  'clase-especializada-amortizacion-129';
+
+export const SPECIALIZED_AMORTIZATION_PRODUCT: Product = {
+  id: SPECIALIZED_AMORTIZATION_PRODUCT_ID,
+  slug: SPECIALIZED_AMORTIZATION_PRODUCT_SLUG,
+  name: 'Clase Especializada de Amortización — 2 Horas',
+  subtitle:
+    'Primeros 20 cupos · Incluye asesoría completa para amortizar tu crédito sin regalar intereses al banco',
+  price_bs: 129,
+  original_price_bs: 250,
+  delivery_time: 'Acceso inmediato a la clase en vivo (2 horas) + asesoría completa incluida',
+  guarantee:
+    'Incluye revisión completa de tu caso y estrategia personalizada de amortización a capital.',
+  qr_image_url: '/qr-pago.png',
+  active: true,
+  knowledge_base: {
+    summary:
+      'Clase práctica de 2 horas para aprender a amortizar tu crédito directo a capital (reducir cuota o reducir plazo), evitar comisiones indebidas y auditar tu seguro de desgravamen. Promo primeros 20 cupos a Bs. 129 con asesoría completa incluida.',
+    benefits: [
+      '2 horas en vivo paso a paso con ejemplos reales de bancos en Bolivia',
+      'Primeros 20 cupos incluyen asesoría completa 1 a 1 para tu crédito',
+      'Diferencia exacta entre amortización a capital y adelanto de cuotas',
+      'Revisión de cláusulas de prepago (ASFI) y ahorro en seguro de desgravamen',
+    ],
+    includes: [
+      'Acceso a la Clase Especializada de 2 Horas',
+      'Asesoría completa incluida (primeros 20 cupos)',
+      'Guía práctica para solicitar amortización a capital en tu banco',
+    ],
+    deliveryTime: 'Confirmación inmediata tras validar tu pago QR',
+    guarantee:
+      'Acompañamiento completo para que ejecutes tu amortización con respaldo técnico.',
+    asfiContext: [
+      'En Bolivia, el prepago o amortización extraordinaria a capital debe aplicarse conforme a contrato y normativa ASFI vigente.',
+    ],
+    commonObjections: {
+      precio:
+        'Bs. 129 por 2 horas de clase especializada + asesoría completa incluida para los primeros 20 cupos.',
+    },
+  },
+};
+
 export const BOLIVIA_BANKS: string[] = [
   'Banco Unión',
   'Banco Nacional de Bolivia (BNB)',
