@@ -166,12 +166,6 @@ function AnalisisContent() {
             >
               Cómo funciona
             </Link>
-            <Link
-              href="/admin"
-              className="hidden rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100 sm:inline-flex"
-            >
-              Panel Admin
-            </Link>
           </div>
         </div>
       </header>
@@ -462,9 +456,6 @@ function AnalisisContent() {
             </Link>
             <Link href="/informacion" className="font-semibold text-slate-700 hover:underline">
               Cómo funciona
-            </Link>
-            <Link href="/admin" className="font-semibold text-slate-700 hover:underline">
-              Panel Admin &amp; Validación QR
             </Link>
           </div>
         </div>
