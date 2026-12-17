@@ -16,10 +16,9 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import QrPaymentCard from './QrPaymentCard';
-import { BOLIVIA_BANKS, EXPRESS_PRODUCT, PLAYBOOK_NODES } from '@/data/knowledgeBase';
+import { BOLIVIA_BANKS, EXPRESS_PRODUCT } from '@/data/knowledgeBase';
 import type {
   ChatMessage,
-  ChatOption,
   DiagnosticInput,
   DiagnosticResult,
   OrderStatus,
@@ -68,13 +67,13 @@ const WHATSAPP_NUMBER = '59167320332';
 const CHAT_FETCH_TIMEOUT_MS = 12000;
 
 function createInstantWelcomeMessage(sessId: string): ChatMessage {
-  const node1 = PLAYBOOK_NODES[1];
   return {
     id: `welcome_${Date.now()}`,
     session_id: sessId,
     role: 'assistant',
-    content: node1.defaultMessage,
-    options_shown: node1.defaultOptions,
+    content:
+      '¡Hola! 👋 Soy tu Asesor Bancario IA. Cuéntame, ¿qué requieres hoy? Describe tu caso (cuota que subió, TRe, seguro o reclamo ASFI) para darte un análisis rápido y guiarte hacia la asesoría adecuada.',
+    options_shown: [],
     node_at_time: 1,
     quick_reply_used: false,
     tokens_used: 0,
@@ -275,13 +274,6 @@ export default function ChatWidget({
           setMessages(data.messages);
         } else if (data.reply) {
           const isFromSolicitar = Boolean(params.diag && params.init);
-          const cleanOptions = isFromSolicitar
-            ? (data.reply.options || []).filter(
-                (o: ChatOption) =>
-                  o.intent !== 'fast_track_buy' &&
-                  !o.label.toLowerCase().includes('quiero')
-              )
-            : data.reply.options;
           const cleanContent = isFromSolicitar
             ? `¡Perfecto! Ya tengo tu cálculo (cuota aprox. ${params.diag?.input.currentInstallmentBs} Bs., suba ${params.diag?.input.increaseAmountBs || 0} Bs.). Completa estos datos rápidos abajo para generar tu orden y activar tu Diagnóstico Express (Bs. 49):`
             : data.reply.message;
@@ -291,7 +283,7 @@ export default function ChatWidget({
             session_id: data.session?.id || storedSessionId || 'local',
             role: 'assistant',
             content: cleanContent,
-            options_shown: cleanOptions,
+            options_shown: [],
             node_at_time: data.reply.next_node || 1,
             quick_reply_used: false,
             tokens_used: data.reply.tokens_used || 0,
@@ -479,55 +471,6 @@ export default function ChatWidget({
 
     return () => clearInterval(interval);
   }, [activeOrder, sessionId, customerPhone]);
-
-  const handleOptionClick = async (option: ChatOption) => {
-    if (isLoading) return;
-
-    const currentSessionId = sessionIdRef.current || sessionId || 'local';
-    const userBubble: ChatMessage = {
-      id: `user_${Date.now()}`,
-      session_id: currentSessionId,
-      role: 'user',
-      content: option.label,
-      node_at_time: option.next_node || 2,
-      quick_reply_used: true,
-      tokens_used: 0,
-      latency_ms: 0,
-      created_at: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, userBubble]);
-
-    const wantsDiagnostic =
-      option.intent === 'fast_track_buy' ||
-      /quiero|diagn[oó]stico|solicitar/i.test(option.label);
-
-    if (wantsDiagnostic && !blockedByGuardrail) {
-      userRequestedDiagnosticRef.current = true;
-      if (!activeOrder) {
-        setShowLeadForm(true);
-      }
-    }
-
-    if (
-      option.intent === 'whatsapp_rescue' &&
-      allowWhatsAppRedirect &&
-      requiresAdvisor &&
-      !blockedByGuardrail
-    ) {
-      if (savedServiceRequest?.whatsapp_url) {
-        window.open(savedServiceRequest.whatsapp_url, '_blank', 'noopener,noreferrer');
-      } else {
-        setShowWhatsAppRequestForm(true);
-      }
-    }
-
-    await sendChatRequest({
-      message: option.label,
-      optionClicked: option.label,
-      intent: option.intent,
-      quickReplyUsed: true,
-    });
-  };
 
   const handleSendText = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -804,10 +747,6 @@ export default function ChatWidget({
     }
   };
 
-  const lastAssistantMessage = [...messages]
-    .reverse()
-    .find((m) => m.role === 'assistant');
-
   const canDeriveToWhatsApp =
     allowWhatsAppRedirect && requiresAdvisor && !blockedByGuardrail;
 
@@ -1015,33 +954,6 @@ export default function ChatWidget({
                 </div>
               </div>
             )}
-
-            {/* Quick reply chips on last assistant message */}
-            {!isLoading &&
-              lastAssistantMessage?.options_shown &&
-              lastAssistantMessage.options_shown.length > 0 && (
-                <div className="flex flex-col items-start gap-2 pt-1">
-                  {lastAssistantMessage.options_shown
-                    .filter(
-                      (opt) =>
-                        opt.intent !== 'whatsapp_rescue' || canDeriveToWhatsApp
-                    )
-                    .map((opt, idx) => (
-                      <button
-                        key={`${opt.label}-${idx}`}
-                        type="button"
-                        onClick={() => handleOptionClick(opt)}
-                        className={`rounded-full border px-3 py-1.5 text-left text-xs font-bold transition active:scale-95 ${
-                          opt.intent === 'fast_track_buy' || idx === 0
-                            ? 'border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                            : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-100'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                </div>
-              )}
 
             {/* Pre-WhatsApp Specialized Service Request Form (saves in DB before WhatsApp redirect) */}
             {showWhatsAppRequestForm && canDeriveToWhatsApp && !savedServiceRequest && (

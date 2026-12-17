@@ -11,7 +11,6 @@ import type {
 import {
   CACHED_QUICK_REPLIES,
   EXPRESS_PRODUCT,
-  PLAYBOOK_NODES,
 } from '@/data/knowledgeBase';
 
 export interface ChatTurnInput {
@@ -41,20 +40,9 @@ const SPECIALIZED_SERVICE_NAME =
   'Asesoría Completa + Acompañamiento PRM / ASFI';
 
 const GUARDRAIL_REJECTION_MESSAGE =
-  'Solo realizo análisis rápidos y derivación a asesoría sobre créditos en Bolivia y nuestros servicios vigentes: Diagnóstico Express de Cuota (Bs. 49) y Asesoría Completa PRM/ASFI (Bs. 250). ¿Subió la cuota de tu crédito o necesitas revisar tu plan de pagos?';
+  'Solo realizo análisis rápidos y derivación a asesoría sobre créditos en Bolivia y nuestros servicios vigentes: Diagnóstico Express de Cuota (Bs. 49) y Asesoría Completa PRM/ASFI (Bs. 250). ¿Qué necesitas revisar sobre tu cuota, TRe o seguro?';
 
-const GUARDRAIL_OPTIONS: ChatOption[] = [
-  {
-    label: 'Diagnóstico Express de Cuota (Bs. 49)',
-    intent: 'fast_track_buy',
-    next_node: 4,
-  },
-  {
-    label: '¿Cómo revisan mi plan de pagos?',
-    intent: 'resolve_doubt',
-    next_node: 2,
-  },
-];
+const EMPTY_OPTIONS: ChatOption[] = [];
 
 function normalizeText(text: string): string {
   return text
@@ -145,7 +133,7 @@ function detectOutOfScopeRequest(normalized: string): string | null {
 function buildGuardrailResponse(reason: string): ExtendedChatEngineResponse {
   return {
     message: GUARDRAIL_REJECTION_MESSAGE,
-    options: GUARDRAIL_OPTIONS,
+    options: EMPTY_OPTIONS,
     next_node: 2,
     tokens_used: 0,
     cached: true,
@@ -248,15 +236,14 @@ function buildInitWelcomeResponse(
   session: ChatSession,
   product: Product
 ): ExtendedChatEngineResponse {
-  const node1 = PLAYBOOK_NODES[1];
   const diagPrefix = buildDiagnosticHookPrefix(session);
   const msg = session.diagnostic_context?.estimatedMonthlySavingsMaxBs
-    ? `${diagPrefix}por Bs. ${product.price_bs} escaneamos tu plan de pagos y pagos iniciales para bajar tu cuota (reprogramación o reclamo ASFI) y verificar tu seguro. ¿Lo activamos?`
-    : node1.defaultMessage;
+    ? `${diagPrefix}cuéntame qué necesitas revisar de tu crédito (cuota, TRe, seguro o reclamo ASFI) para darte un análisis rápido y orientarte a la asesoría ideal.`
+    : '¡Hola! 👋 Cuéntame qué necesitas revisar de tu crédito en Bolivia (subida de cuota, TRe, seguro o reclamo ASFI) para darte un análisis rápido y derivarte a la asesoría adecuada.';
 
   return {
     message: enforceWordLimit(msg),
-    options: node1.defaultOptions,
+    options: EMPTY_OPTIONS,
     next_node: 2,
     tokens_used: 0,
     cached: true,
@@ -266,7 +253,7 @@ function buildInitWelcomeResponse(
     requiresAdvisor: false,
     allowWhatsAppRedirect: false,
     recommendedService: product.name,
-    qualificationReason: 'Inicio de conversación (saludo inmediato).',
+    qualificationReason: 'Inicio de conversación (saludo directo).',
     blockedByGuardrail: false,
     guardrailReason: null,
   };
@@ -286,10 +273,7 @@ function buildFastTrackResponse(
       message: enforceWordLimit(
         `¡Perfecto, ${session.customer_name}! Ya tenemos tus datos para el ${product.name} (Bs. ${product.price_bs}). Te contactaremos por WhatsApp con el enlace de pago automatizado y tu análisis en menos de 15 minutos.`
       ),
-      options: [
-        { label: '¿Qué documento envío luego?', intent: 'resolve_doubt', next_node: 5 },
-        { label: 'Ver Asesoría Completa (Bs. 250)', intent: 'upsell_inquiry', next_node: 5 },
-      ],
+      options: EMPTY_OPTIONS,
       next_node: 5,
       tokens_used: 0,
       cached: true,
@@ -309,11 +293,7 @@ function buildFastTrackResponse(
     message: enforceWordLimit(
       `¡Listo! Para activar tu ${product.name} (Bs. ${product.price_bs}, escaneo de plan de pagos + verificación de seguro), completa tus datos, banco y sube tu plan de pagos si lo tienes.`
     ),
-    options: [
-      { label: '¿Qué incluye por Bs. 49?', intent: 'resolve_doubt', next_node: 3 },
-      { label: '¿Cuánto demora la respuesta?', intent: 'resolve_doubt', next_node: 3 },
-      { label: 'Prefiero hablar por WhatsApp', intent: 'whatsapp_rescue', next_node: 6 },
-    ],
+    options: EMPTY_OPTIONS,
     next_node: 4,
     tokens_used: 0,
     cached: true,
@@ -357,10 +337,7 @@ function buildDeterministicResponse(
           ? 'La Asesoría Completa (Bs. 250) incluye redacción de carta PRM/ASFI, revisión integral de contrato/pólizas y seguimiento 1 a 1. Registra tu solicitud para derivarte con un asesor por WhatsApp.'
           : 'Tu caso puede requerir revisión personalizada de un asesor financiero. Registra brevemente tu solicitud para derivarte por WhatsApp y evaluar tu crédito sin compromiso.'
       ),
-      options: [
-        { label: 'Iniciar Diagnóstico Express (Bs. 49)', intent: 'fast_track_buy', next_node: 4 },
-        { label: '¿Qué incluye la Asesoría Completa?', intent: 'upsell_inquiry', next_node: 3 },
-      ],
+      options: EMPTY_OPTIONS,
       next_node: 6,
       tokens_used: 0,
       cached: true,
@@ -384,7 +361,7 @@ function buildDeterministicResponse(
   if (cached) {
     return {
       message: enforceWordLimit(cached.message),
-      options: cached.options,
+      options: EMPTY_OPTIONS,
       next_node: cached.next_node,
       tokens_used: 0,
       cached: true,
@@ -422,11 +399,7 @@ function buildDeterministicResponse(
       message: enforceWordLimit(
         `${diagPrefix}detectamos factores revisables (TRe, seguros o reprogramación). Con el ${product.name} (Bs. ${product.price_bs}) auditamos tu plan de pagos en <24h y definimos si conviene reclamo PRM/ASFI o asesoría completa.`
       ),
-      options: [
-        { label: 'Sí, quiero mi Diagnóstico (Bs. 49)', intent: 'fast_track_buy', next_node: 4 },
-        { label: 'Ver Asesoría Completa (Bs. 250)', intent: 'upsell_inquiry', next_node: 3 },
-        { label: '¿Cuánto puedo bajar mi cuota?', intent: 'resolve_doubt', next_node: 3 },
-      ],
+      options: EMPTY_OPTIONS,
       next_node: 3,
       tokens_used: 0,
       cached: true,
@@ -453,13 +426,9 @@ function buildDeterministicResponse(
   // 5. Fallback consultivo Regla A-R-P
   return {
     message: enforceWordLimit(
-      `${diagPrefix}con el ${product.name} (Bs. ${product.price_bs}, garantía 100%) escaneamos tu plan de pagos para bajar tu cuota (reprogramación o reclamo ASFI) y verificar tu seguro. ¿Empezamos?`
+      `${diagPrefix}con el ${product.name} (Bs. ${product.price_bs}, garantía 100%) escaneamos tu plan de pagos para bajar tu cuota (reprogramación o reclamo ASFI) y verificar tu seguro. ¿Quieres iniciar el diagnóstico o consultar algo más de tu crédito?`
     ),
-    options: [
-      { label: 'Sí, solicitar Diagnóstico (Bs. 49)', intent: 'fast_track_buy', next_node: 4 },
-      { label: '¿Cuánto puedo bajar mi cuota?', intent: 'resolve_doubt', next_node: 3 },
-      { label: '¿Y si el banco no me hace caso?', intent: 'objection', next_node: 3 },
-    ],
+    options: EMPTY_OPTIONS,
     next_node: 3,
     tokens_used: 0,
     cached: true,
@@ -535,7 +504,7 @@ MISIÓN Y LÍMITES ESTRICTOS:
 4. CLASIFICACIÓN PARA ASESOR HUMANO ("requiresAdvisor" y "allowWhatsAppRedirect"):
    - Pon "requiresAdvisor": true y "allowWhatsAppRedirect": true ÚNICAMENTE cuando el caso sea meritorio y requiera atención de un asesor humano para servicios especializados (por ejemplo: solicita "${upsellName}", pide revisión integral de contrato/pólizas, carta formal PRM/ASFI, compra de deuda compleja, o tiene un problema concreto de alza de cuota y pide derivación con asesor).
    - Pon "requiresAdvisor": false y "allowWhatsAppRedirect": false cuando sea una duda simple, consulta exploratoria que se resuelve con el análisis rápido / Diagnóstico Express estándar (Bs. ${product.price_bs}), o cuando "blockedByGuardrail" sea true.
-5. Devuelve 2 o 3 "options" breves. Nodos: 1=Gancho, 2=Calificación, 3=Propuesta/Objeciones, 4=Cierre QR, 5=Validación, 6=Derivación Asesor.
+5. Nodos: 1=Gancho, 2=Calificación, 3=Propuesta/Objeciones, 4=Cierre QR, 5=Validación, 6=Derivación Asesor.
 
 BASE DE CONOCIMIENTO:
 - Resumen: ${product.knowledge_base.summary}
@@ -555,10 +524,6 @@ Devuelve ÚNICAMENTE JSON válido con esta estructura exacta:
   "qualificationReason": "motivo breve de por qué requiere o no asesor",
   "blockedByGuardrail": false,
   "guardrailReason": null,
-  "options": [
-    { "label": "texto corto botón", "intent": "fast_track_buy", "next_node": 4 },
-    { "label": "texto corto botón 2", "intent": "resolve_doubt", "next_node": 3 }
-  ],
   "next_node": 3
 }`;
 
@@ -605,24 +570,11 @@ Devuelve ÚNICAMENTE JSON válido con esta estructura exacta:
         : 3
     ) as ChatNode;
 
-    const rawOptions =
-      Array.isArray(parsed.options) && parsed.options.length > 0
-        ? parsed.options
-        : GUARDRAIL_OPTIONS;
-
-    const sanitizedOptions: ChatOption[] = rawOptions.slice(0, 3).map((opt) => ({
-      label: String(opt.label).slice(0, 50),
-      intent: opt.intent || 'resolve_doubt',
-      next_node: ([1, 2, 3, 4, 5, 6].includes(Number(opt.next_node))
-        ? Number(opt.next_node)
-        : 3) as ChatNode,
-    }));
-
     const tokensUsed = response.usageMetadata?.totalTokenCount ?? 150;
 
     return {
       message: enforceWordLimit(parsed.message, 55),
-      options: sanitizedOptions,
+      options: EMPTY_OPTIONS,
       next_node: safeNode,
       tokens_used: tokensUsed,
       cached: false,
