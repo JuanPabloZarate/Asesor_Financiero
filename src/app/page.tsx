@@ -46,6 +46,12 @@ export default function HomePage() {
 
           <div className="flex items-center gap-2 sm:gap-4">
             <Link
+              href="/seguridad-dinero"
+              className="inline-flex min-h-[44px] items-center rounded-xl px-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50 hover:text-emerald-800"
+            >
+              Seguridad bancaria
+            </Link>
+            <Link
               href="/informacion"
               className="inline-flex min-h-[44px] items-center rounded-xl px-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
             >
@@ -96,6 +102,12 @@ export default function HomePage() {
             © {new Date().getFullYear()} Asesor Bancario · Asesoría Financiera Independiente.
           </p>
           <div className="flex items-center gap-4">
+            <Link
+              href="/seguridad-dinero"
+              className="inline-flex min-h-[40px] items-center font-semibold text-emerald-700 hover:underline"
+            >
+              Seguridad de tu dinero
+            </Link>
             <Link
               href="/informacion"
               className="inline-flex min-h-[40px] items-center font-semibold text-slate-700 hover:underline"

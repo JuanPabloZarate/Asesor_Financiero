@@ -67,6 +67,7 @@ import {
   FAQ_ITEMS,
   FINANCIAL_NEWS_BOLIVIA,
   PLAYBOOK_NODES,
+  SECURITY_PRODUCT,
 } from '@/data/knowledgeBase';
 
 interface LocalStoreData {
@@ -652,6 +653,37 @@ export async function listOrders(maxItems = 100): Promise<QROrder[]> {
     .slice(0, maxItems);
 }
 
+export async function countActiveOrdersByProductSlug(
+  productSlug: string
+): Promise<number> {
+  const normalizedSlug = productSlug.trim();
+  if (!normalizedSlug) return 0;
+
+  const firestore = getActiveFirestore();
+  if (firestore) {
+    try {
+      const q = query(
+        collection(firestore, 'qr_orders'),
+        where('product_id', '==', normalizedSlug)
+      );
+      const snap = await getDocs(q);
+      return snap.docs
+        .map((d) => d.data() as QROrder)
+        .filter((o) => o.status !== 'rejected' && o.isTest !== true).length;
+    } catch (err) {
+      console.warn('[db] countActiveOrdersByProductSlug Firestore fallback:', err);
+    }
+  }
+
+  const store = readLocalStore();
+  return Object.values(store.orders).filter(
+    (o) =>
+      o.product_id === normalizedSlug &&
+      o.status !== 'rejected' &&
+      o.isTest !== true
+  ).length;
+}
+
 // ============================================================================
 // Insights (chat_insights)
 // ============================================================================
@@ -944,6 +976,33 @@ function buildSeedKnowledgeBaseItems(): KnowledgeBaseItem[] {
     tags: ['producto', 'diagnostico-express', 'bs-49'],
     notes: 'Oferta principal activa en landing y chat.',
     source: 'src/data/knowledgeBase.ts#EXPRESS_PRODUCT',
+    updated_by: 'sistema',
+    created_at: now,
+    updated_at: now,
+  });
+
+  items.push({
+    id: 'kb_product_seguridad_asfi',
+    slug: SECURITY_PRODUCT.slug,
+    title: `${SECURITY_PRODUCT.name} (Bs. ${SECURITY_PRODUCT.price_bs})`,
+    category: 'producto',
+    summary: SECURITY_PRODUCT.subtitle ?? SECURITY_PRODUCT.knowledge_base.summary,
+    content: [
+      SECURITY_PRODUCT.knowledge_base.summary,
+      '',
+      'Beneficios:',
+      ...SECURITY_PRODUCT.knowledge_base.benefits.map((b) => `- ${b}`),
+      '',
+      'Incluye:',
+      ...SECURITY_PRODUCT.knowledge_base.includes.map((i) => `- ${i}`),
+      '',
+      `Entrega: ${SECURITY_PRODUCT.knowledge_base.deliveryTime}`,
+      `Garantía: ${SECURITY_PRODUCT.knowledge_base.guarantee}`,
+    ].join('\n'),
+    status: 'activo',
+    tags: ['producto', 'seguridad-bancaria', 'asfi', 'bs-89'],
+    notes: 'Asesoría de seguridad bancaria y defensa ASFI (50 cupos).',
+    source: 'src/data/knowledgeBase.ts#SECURITY_PRODUCT',
     updated_by: 'sistema',
     created_at: now,
     updated_at: now,

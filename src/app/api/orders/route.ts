@@ -24,7 +24,7 @@ import {
   upsertInsight,
 } from '@/lib/db';
 import { analyzeSessionInsight } from '@/lib/chatEngine';
-import { EXPRESS_PRODUCT, EXPRESS_PRODUCT_ID } from '@/data/knowledgeBase';
+import { getProductBySlug } from '@/data/knowledgeBase';
 import type { ChatSession, OrderStatus, ServiceRequestStatus } from '@/types';
 
 interface CreateOrderBody {
@@ -276,6 +276,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const requestedProductSlug = (
+      body.productSlug ??
+      body.serviceSlug ??
+      body.service_slug ??
+      ''
+    ).trim();
+    const targetProduct = getProductBySlug(requestedProductSlug);
+
     let session: ChatSession | null = null;
     if (requestedSessionId) {
       session = await getSessionById(requestedSessionId);
@@ -283,14 +291,14 @@ export async function POST(request: NextRequest) {
     if (!session && anonymousId) {
       session = await getLatestSessionByAnonymousId(
         anonymousId,
-        EXPRESS_PRODUCT_ID
+        targetProduct.id
       );
     }
 
     if (!session) {
       session = await createSession({
         session_code: generateSessionCode(),
-        product_id: EXPRESS_PRODUCT_ID,
+        product_id: targetProduct.id,
         anonymous_id: anonymousId,
         customer_name: customerName,
         customer_phone: customerPhone,
@@ -325,7 +333,7 @@ export async function POST(request: NextRequest) {
     const order = await createOrder({
       order_code: generateOrderCode(),
       session_id: session.id,
-      product_id: EXPRESS_PRODUCT.id,
+      product_id: targetProduct.id,
       customer_name: customerName,
       customer_phone: customerPhone,
       customer_city: customerCity,
@@ -333,7 +341,7 @@ export async function POST(request: NextRequest) {
       case_description: caseDescription,
       payment_plan_file_name: paymentPlanFileName,
       payment_plan_file_data: paymentPlanFileData,
-      amount_bs: EXPRESS_PRODUCT.price_bs,
+      amount_bs: targetProduct.price_bs,
       receipt_note: receiptNote,
       validation_mode: 'manual',
       status: initialStatus,
@@ -341,7 +349,8 @@ export async function POST(request: NextRequest) {
       dedupKey: buildDedupKey([
         customerPhone,
         bankName ?? '',
-        EXPRESS_PRODUCT.price_bs,
+        targetProduct.price_bs,
+        targetProduct.slug,
       ]),
     });
 
@@ -349,7 +358,7 @@ export async function POST(request: NextRequest) {
       await linkRequestToConversation(requestedSessionId, {
         requestId: order.id,
         orderCode: order.order_code,
-        serviceInterest: EXPRESS_PRODUCT.name,
+        serviceInterest: targetProduct.name,
         contactInfo: {
           name: customerName,
           phone: customerPhone,

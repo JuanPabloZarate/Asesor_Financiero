@@ -94,6 +94,71 @@ export const EXPRESS_PRODUCT: Product = {
   },
 };
 
+export const SECURITY_PRODUCT_ID = 'asesoria-seguridad-asfi';
+export const SECURITY_PRODUCT_SLUG = 'asesoria-seguridad-asfi';
+export const SECURITY_TOTAL_CUPOS = 50;
+
+export const SECURITY_PRODUCT: Product = {
+  id: SECURITY_PRODUCT_ID,
+  slug: SECURITY_PRODUCT_SLUG,
+  name: 'Asesoría Personalizada: Seguridad Bancaria y Defensa ASFI',
+  subtitle:
+    'Blindaje de tu celular, resguardo de fondos y ruta técnica de reclamo formal ante tu banco y la ASFI en Bolivia',
+  price_bs: 89,
+  original_price_bs: 160,
+  delivery_time: 'Atención prioritaria en el día (cupos limitados: 50)',
+  guarantee:
+    'Revisión técnica de tu caso ante tu banco y guía de reclamo formal ante la ASFI',
+  qr_image_url: '/qr-pago.png',
+  active: true,
+  knowledge_base: {
+    summary:
+      'Por Bs. 89 realizamos una revisión técnica personalizada 1 a 1 para proteger tu dinero en bancos de Bolivia ante apps maliciosas, accesos remotos (AnyDesk/TeamViewer), enlaces de phishing o filtración de datos. Incluye protocolo de contención inmediata sin pedirte contraseñas ni códigos, plan de resguardo o diversificación de fondos en entidades reguladas por ASFI y guía técnica de reclamo formal ante el Punto de Reclamo (PRM) de tu banco y escalamiento a ASFI.',
+    benefits: [
+      'Auditoría guiada de seguridad móvil: detección de apps remotas, APKs externos, apps de préstamos abusivos y permisos críticos de SMS o Accesibilidad sin pedir contraseñas ni PINs.',
+      'Protocolo de contención ante filtración de datos, llamadas falsas (vishing) o mensajes/enlaces fraudulentos (smishing/phishing) que suplantan a bancos en Bolivia.',
+      'Estrategia práctica de resguardo de fondos y criterios de diversificación en entidades financieras reguladas por la ASFI.',
+      'Guía paso a paso y estructura técnica para presentar reclamo formal en el Punto de Reclamo (PRM) de tu banco y escalar a la Defensoría del Consumidor Financiero de ASFI.',
+    ],
+    includes: [
+      'Checklist técnico de limpieza y revocación de permisos riesgosos en Android/iOS (sin acceso remoto ni claves)',
+      'Plan de acción de resguardo inmediato de cuentas, tarjetas y banca móvil en tu banco',
+      'Modelo y guía de reclamo formal para Punto de Reclamo (PRM) y escalamiento ante ASFI',
+      'Atención prioritaria por WhatsApp en el día (limitado a 50 cupos)',
+    ],
+    deliveryTime: 'Atención prioritaria en el día (lunes a sábado, sujeto a 50 cupos)',
+    guarantee:
+      'Revisión técnica de tu caso ante tu banco y guía de reclamo formal ante la ASFI, con acompañamiento claro y sin solicitar nunca contraseñas, PINs ni códigos SMS.',
+    asfiContext: [
+      'La Recopilación de Normas para Servicios Financieros (RNSF) de ASFI establece que las entidades de intermediación financiera deben contar con controles de seguridad, canales de bloqueo inmediato y un Punto de Reclamo (PRM) obligatorio.',
+      'Ante débitos, transferencias o consumos no reconocidos, el consumidor financiero en Bolivia tiene derecho a ingresar un reclamo formal en el PRM exigiendo código de registro y respuesta fundamentada dentro de los plazos normativos.',
+      'Si el banco rechaza el reclamo sin demostrar debida diligencia o vulneración atribuible al usuario, corresponde el escalamiento formal ante la Defensoría del Consumidor Financiero de ASFI con respaldo documental.',
+      'Para resguardar ahorros, es recomendable operar únicamente con entidades supervisadas por ASFI, separar la cuenta de uso diario de la cuenta de ahorro principal y evitar banca móvil en dispositivos con apps de acceso remoto o APKs externos.',
+    ],
+    commonObjections: {
+      piden_claves:
+        'Nunca. Jamás te pediremos contraseñas, PINs, códigos SMS/OTP, tokens ni números completos de tarjeta. Toda la revisión es guiada con pasos verificables por ti mismo.',
+      ya_me_robaron:
+        'Si ya notaste movimientos desconocidos, el tiempo es crítico: te guiamos de inmediato para bloquear canales, preservar evidencia (capturas, extractos, SMS), ingresar el reclamo formal en el PRM del banco y preparar el escalamiento a ASFI.',
+      precio:
+        'Bs. 89 es un pago único por revisión personalizada en el día con cupos limitados (50), mucho menor al riesgo de perder fondos por una app maliciosa o un reclamo mal planteado sin respaldo técnico.',
+      tiempo_respuesta:
+        'Te atendemos de forma prioritaria en el mismo día hábil tras validar tu pago QR.',
+    },
+  },
+};
+
+export const PRODUCTS_CATALOG: Product[] = [EXPRESS_PRODUCT, SECURITY_PRODUCT];
+
+export function getProductBySlug(slug?: string | null): Product {
+  const normalized = (slug ?? '').trim().toLowerCase();
+  return (
+    PRODUCTS_CATALOG.find(
+      (p) => p.slug.toLowerCase() === normalized || p.id.toLowerCase() === normalized
+    ) ?? EXPRESS_PRODUCT
+  );
+}
+
 export const BOLIVIA_BANKS: string[] = [
   'Banco Unión',
   'Banco Nacional de Bolivia (BNB)',

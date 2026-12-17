@@ -473,5 +473,44 @@ export interface ServiceRequest {
   updated_at: string;
 }
 
+// ============================================================================
+// Diagnóstico de Seguridad Bancaria y Defensa ASFI
+// ============================================================================
 
+export interface SecurityStep1Input {
+  hasUnknownApps: boolean;
+  hasRemoteAccessApps: boolean;
+  hasSmsAccessibilityPermissions: boolean;
+  hasExternalApkOrLoanApps: boolean;
+}
 
+export interface SecurityStep2Input {
+  receivedSuspiciousBankCalls: boolean;
+  receivedPhishingLinks: boolean;
+  noticedUnknownMovementsOrAlerts: boolean;
+  usesSamePasswordElsewhere: boolean;
+}
+
+export interface SecurityStep3Input {
+  bankName: string;
+  considersMovingMoney: boolean;
+  prefersDiversifyingAsfi: boolean;
+  needsUrgentAction: boolean;
+}
+
+export interface SecurityDiagnosticInput {
+  step1: SecurityStep1Input;
+  step2: SecurityStep2Input;
+  step3: SecurityStep3Input;
+}
+
+export interface SecurityDiagnosticResult {
+  riskLevel: 'alto' | 'medio' | 'bajo';
+  riskLabel: string;
+  score: number;
+  summary: string;
+  step1Findings: string[];
+  step2Findings: string[];
+  step3Recommendations: string[];
+  urgentAsfiRecommended: boolean;
+}
