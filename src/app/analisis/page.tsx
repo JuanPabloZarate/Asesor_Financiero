@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  MessageSquare,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
@@ -283,6 +282,27 @@ function AnalisisContent() {
                       ' Conviene verificar si hubo aviso previo y desglose claro.'}
                   </p>
 
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                    <span className="font-bold text-slate-900">
+                      Aumento máximo regulado aproximado:
+                    </span>{' '}
+                    hasta{' '}
+                    <strong className="text-emerald-700">
+                      +{maxRegulatoryIncreaseBs.toLocaleString('es-BO')} Bs. al mes
+                    </strong>{' '}
+                    (tu cuota debería llegar como máximo a{' '}
+                    <strong className="text-slate-900">
+                      ~{(currentInstallment + maxRegulatoryIncreaseBs).toLocaleString('es-BO')} Bs.
+                    </strong>
+                    ).
+                    {isObservable && (
+                      <span className="font-semibold text-amber-800">
+                        {' '}
+                        Tu aumento actual supera este margen referencial.
+                      </span>
+                    )}
+                  </div>
+
                   <p>
                     <strong className="text-slate-900">¿Por qué revisarlo?</strong> Según la{' '}
                     <strong className="text-slate-900">Ley N° 393</strong>, el{' '}
@@ -300,134 +320,130 @@ function AnalisisContent() {
             </div>
           </section>
 
-          {/* 2. Value Proposition + CTA (Calm Soft Light Proposal Palette) */}
+          {/* 2. Value Proposition (Calm Soft Light Proposal Palette) */}
           <section className="rounded-3xl border border-emerald-200 bg-white p-6 text-slate-900 shadow-xs sm:p-8">
-            <div className="flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:items-center">
-              <div className="space-y-5 lg:col-span-7">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                    Diagnóstico Express · Plan de alivio
-                  </span>
-                  <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                    Te asesoramos
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-700">
-                    Volver a la misma cuota o bajar{' '}
-                    <strong className="text-emerald-700">
-                      ~{result.estimatedMonthlySavingsMaxBs.toLocaleString('es-BO')} Bs.
-                    </strong>
-                    , teniendo tu cuota mensual de:{' '}
-                    <strong className="text-slate-900">
-                      ~{newInstallment.toLocaleString('es-BO')} Bs.
-                    </strong>{' '}
-                    ¿Cómo lo lograremos?:
-                  </p>
-                </div>
-
-                {/* Core Concise Proposal in Bs. */}
-                <div className="space-y-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-4 text-sm text-slate-700">
-                  <p>
-                    <strong className="text-slate-900">
-                      Hoy tu cuota subió {increaseAmount.toLocaleString('es-BO')} Bs.
-                    </strong>{' '}
-                    y pagas{' '}
-                    <strong className="text-slate-900">
-                      {totalWithIncrease.toLocaleString('es-BO')} Bs. al mes
-                    </strong>
-                    .
-                  </p>
-                  <p>
-                    <strong className="text-emerald-800">
-                      Con nosotros puedes bajar a ~{newInstallment.toLocaleString('es-BO')} Bs. al mes
-                    </strong>{' '}
-                    con un ahorro de{' '}
-                    <strong className="text-emerald-800">
-                      ~{result.estimatedMonthlySavingsMaxBs.toLocaleString('es-BO')} Bs. cada mes
-                    </strong>
-                    .
-                  </p>
-                  <p>
-                    <strong className="text-slate-900">
-                      Ahorro anual estimado de ~{result.estimatedAnnualSavingsMaxBs.toLocaleString('es-BO')} Bs.
-                    </strong>
-                  </p>
-                </div>
-
-                {/* 5 Concise Benefits */}
-                <ul className="space-y-2.5 text-sm text-slate-700">
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>
-                      <strong className="text-slate-900">Auditoría de cuota y tasa:</strong>{' '}
-                      Revisamos tu plan de pagos con datos del banco, TRe del BCB y la normativa de ASFI.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>
-                      <strong className="text-slate-900">Opciones de compra de deuda:</strong>{' '}
-                      Identificamos bancos con menor tasa de interés para migrar tu crédito y tener mejores opciones.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>
-                      <strong className="text-slate-900">Revisión de seguros:</strong>{' '}
-                      Detectamos seguros adicionales o recargos que puedes dar de baja, y reclamar condonaciones.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>
-                      <strong className="text-slate-900">Reprogramación o Refinanciamiento:</strong>{' '}
-                      Con el mismo banco, con mejores condiciones de pago.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>
-                      <strong className="text-slate-900">Estudio completo de tu seguro:</strong>{' '}
-                      Realizamos un estudio completo de tu seguro y qué cubre.
-                    </span>
-                  </li>
-                </ul>
+            <div className="space-y-5">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                  Diagnóstico Express · Plan de alivio
+                </span>
+                <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                  Te asesoramos
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                  Volver a la misma cuota o bajar{' '}
+                  <strong className="text-emerald-700">
+                    ~{result.estimatedMonthlySavingsMaxBs.toLocaleString('es-BO')} Bs.
+                  </strong>
+                  , teniendo tu cuota mensual de:{' '}
+                  <strong className="text-slate-900">
+                    ~{newInstallment.toLocaleString('es-BO')} Bs.
+                  </strong>{' '}
+                  ¿Cómo lo lograremos?:
+                </p>
               </div>
 
-              {/* Right CTA Card */}
-              <div className="rounded-2xl border border-emerald-200 bg-slate-50 p-6 lg:col-span-5">
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                  Precio
+              {/* Core Concise Proposal in Bs. */}
+              <div className="space-y-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-4 text-sm text-slate-700">
+                <p>
+                  <strong className="text-slate-900">
+                    Hoy tu cuota subió {increaseAmount.toLocaleString('es-BO')} Bs.
+                  </strong>{' '}
+                  y pagas{' '}
+                  <strong className="text-slate-900">
+                    {totalWithIncrease.toLocaleString('es-BO')} Bs. al mes
+                  </strong>
+                  .
                 </p>
-                <div className="mt-2 flex items-baseline gap-2.5">
+                <p>
+                  <strong className="text-emerald-800">
+                    Con nosotros puedes bajar a ~{newInstallment.toLocaleString('es-BO')} Bs. al mes
+                  </strong>{' '}
+                  con un ahorro de{' '}
+                  <strong className="text-emerald-800">
+                    ~{result.estimatedMonthlySavingsMaxBs.toLocaleString('es-BO')} Bs. cada mes
+                  </strong>
+                  .
+                </p>
+                <p>
+                  <strong className="text-slate-900">
+                    Ahorro anual estimado de ~{result.estimatedAnnualSavingsMaxBs.toLocaleString('es-BO')} Bs.
+                  </strong>
+                </p>
+              </div>
+
+              {/* 5 Concise Benefits */}
+              <ul className="space-y-2.5 text-sm text-slate-700">
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>
+                    <strong className="text-slate-900">Auditoría de cuota y tasa:</strong>{' '}
+                    Revisamos tu plan de pagos con datos del banco, TRe del BCB y la normativa de ASFI.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>
+                    <strong className="text-slate-900">Opciones de compra de deuda:</strong>{' '}
+                    Identificamos bancos con menor tasa de interés para migrar tu crédito y tener mejores opciones.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>
+                    <strong className="text-slate-900">Revisión de seguros:</strong>{' '}
+                    Detectamos seguros adicionales o recargos que puedes dar de baja, y reclamar condonaciones.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>
+                    <strong className="text-slate-900">Reprogramación o Refinanciamiento:</strong>{' '}
+                    Con el mismo banco, con mejores condiciones de pago.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>
+                    <strong className="text-slate-900">Estudio completo de tu seguro:</strong>{' '}
+                    Realizamos un estudio completo de tu seguro y qué cubre.
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          {/* 3. Final Payment & Service Request Card */}
+          <section
+            aria-label="Pago y solicitud del servicio"
+            className="rounded-3xl border border-emerald-200 bg-white p-6 shadow-xs sm:p-8"
+          >
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                  Inversión única
+                </p>
+                <div className="flex items-baseline gap-2.5">
                   <span className="text-4xl font-extrabold text-slate-900">Bs. 49</span>
                   <span className="text-base font-bold text-slate-400 line-through">
                     Bs. 90
                   </span>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                <p className="max-w-xl text-xs leading-relaxed text-slate-600">
                   Garantía total: si no encontramos una mejora o ruta clara de alivio para tu cuota, te devolvemos tus Bs. 49.
                 </p>
+              </div>
 
-                <div className="mt-5 space-y-3">
-                  <button
-                    type="button"
-                    onClick={() => setExpressModalOpen(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700"
-                  >
-                    <span>Solicitar Diagnóstico Express · Bs. 49</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setChatOpen(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
-                  >
-                    <MessageSquare className="h-4 w-4 text-emerald-600" />
-                    <span>Tengo dudas · Hablar con un asesor</span>
-                  </button>
-                </div>
+              <div className="sm:shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setExpressModalOpen(true)}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700 sm:w-auto"
+                >
+                  <span>Llenar mis datos y pagar QR</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
               </div>
             </div>
           </section>

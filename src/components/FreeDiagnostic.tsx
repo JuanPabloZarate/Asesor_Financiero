@@ -99,7 +99,7 @@ export default function FreeDiagnostic({
           </div>
           <div>
             <span className="inline-block rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-rose-700">
-              ¿Subió tu cuota? · Gratis al instante
+              ¿Subió tu cuota?
             </span>
             <h2 className="text-lg font-extrabold text-slate-900 sm:text-xl">
               Verifica el cambio y descubre cómo solucionarlo
