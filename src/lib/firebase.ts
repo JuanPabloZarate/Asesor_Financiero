@@ -1,5 +1,9 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  initializeFirestore,
+  type Firestore,
+} from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() || '',
@@ -20,8 +24,16 @@ let firestore: Firestore | null = null;
 
 if (isFirebaseConfigured) {
   try {
-    firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-    firestore = getFirestore(firebaseApp);
+    const alreadyInitialized = getApps().length > 0;
+    firebaseApp = alreadyInitialized ? getApp() : initializeApp(firebaseConfig);
+    try {
+      firestore = initializeFirestore(firebaseApp, {
+        experimentalForceLongPolling: true,
+        ignoreUndefinedProperties: true,
+      });
+    } catch {
+      firestore = getFirestore(firebaseApp);
+    }
   } catch (error) {
     console.warn(
       '[firebase] Failed to initialize Firebase; falling back to local store.',
