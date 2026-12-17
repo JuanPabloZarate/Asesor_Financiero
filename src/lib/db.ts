@@ -3,18 +3,43 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {
   collection,
-  deleteDoc,
+  deleteDoc as fsDeleteDoc,
   doc,
-  getDoc,
-  getDocs,
+  getDoc as fsGetDoc,
+  getDocs as fsGetDocs,
   limit as firestoreLimit,
   orderBy,
   query,
-  setDoc,
-  updateDoc,
+  setDoc as fsSetDoc,
+  updateDoc as fsUpdateDoc,
   where,
 } from 'firebase/firestore';
 import { getFirestoreClient, isFirebaseConfigured } from '@/lib/firebase';
+
+const FIRESTORE_OP_TIMEOUT_MS = 3500;
+
+function withFirestoreTimeout<T>(promise: Promise<T>, op: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(
+        () => reject(new Error(`[db] Firestore ${op} timeout (${FIRESTORE_OP_TIMEOUT_MS}ms)`)),
+        FIRESTORE_OP_TIMEOUT_MS
+      )
+    ),
+  ]);
+}
+
+const getDoc: typeof fsGetDoc = ((ref: Parameters<typeof fsGetDoc>[0]) =>
+  withFirestoreTimeout(fsGetDoc(ref), 'getDoc')) as typeof fsGetDoc;
+const getDocs: typeof fsGetDocs = ((q: Parameters<typeof fsGetDocs>[0]) =>
+  withFirestoreTimeout(fsGetDocs(q), 'getDocs')) as typeof fsGetDocs;
+const setDoc: typeof fsSetDoc = ((...args: Parameters<typeof fsSetDoc>) =>
+  withFirestoreTimeout(fsSetDoc(...args), 'setDoc')) as typeof fsSetDoc;
+const updateDoc: typeof fsUpdateDoc = ((...args: Parameters<typeof fsUpdateDoc>) =>
+  withFirestoreTimeout(fsUpdateDoc(...args), 'updateDoc')) as typeof fsUpdateDoc;
+const deleteDoc: typeof fsDeleteDoc = ((ref: Parameters<typeof fsDeleteDoc>[0]) =>
+  withFirestoreTimeout(fsDeleteDoc(ref), 'deleteDoc')) as typeof fsDeleteDoc;
 import type {
   AIChatConversation,
   AIChatTurn,
