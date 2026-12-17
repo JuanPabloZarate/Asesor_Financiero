@@ -540,49 +540,49 @@ export default function ChatWidget({
         <button
           type="button"
           onClick={() => onOpenChange(true)}
-          className="fixed bottom-3 right-3 z-40 flex items-center gap-2 rounded-full bg-slate-900 px-3.5 py-2 text-white shadow-xl shadow-slate-900/25 ring-2 ring-emerald-400/70 transition hover:scale-105 hover:bg-slate-800"
+          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 z-40 flex min-h-[44px] items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-white shadow-xl shadow-slate-900/25 ring-2 ring-emerald-400/70 transition hover:scale-105 hover:bg-slate-800 active:scale-95 sm:bottom-5 sm:right-5"
           aria-label="Abrir chat de asesoría financiera"
         >
-          <span className="relative flex h-2.5 w-2.5">
+          <span className="relative flex h-2.5 w-2.5 shrink-0">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
           </span>
           <div className="text-left">
-            <p className="text-xs font-extrabold leading-tight">
+            <p className="text-xs font-extrabold leading-tight whitespace-nowrap">
               Asesor IA · Asesor Bancario
             </p>
           </div>
-          <MessageSquare className="h-4 w-4 text-emerald-400" />
+          <MessageSquare className="h-4 w-4 shrink-0 text-emerald-400" />
         </button>
       )}
 
       {/* Expandable chat panel */}
       {isOpen && (
-        <div className="fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col bg-white shadow-2xl sm:bottom-5 sm:right-5 sm:h-[620px] sm:max-h-[88vh] sm:w-[410px] sm:rounded-3xl sm:border sm:border-slate-200">
+        <div className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[620px] sm:max-h-[88vh] sm:w-[410px] sm:rounded-3xl sm:border sm:border-slate-200">
           {/* Header */}
-          <div className="flex items-center justify-between bg-slate-900 px-4 py-3.5 text-white sm:rounded-t-3xl">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
+          <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white sm:rounded-t-3xl">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
                 <Sparkles className="h-5 w-5" />
               </div>
-              <div>
-                <h3 className="text-sm font-extrabold leading-tight">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-extrabold leading-tight">
                   Asesor Bancario
                 </h3>
-                <p className="flex items-center gap-1 text-[11px] text-emerald-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <p className="flex items-center gap-1 truncate text-[11px] text-emerald-300">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
                   En línea · Respuesta en segundos
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                className="rounded-lg p-1.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-300 transition hover:bg-slate-800 hover:text-white active:scale-95"
                 aria-label="Minimizar chat"
               >
-                <Minimize2 className="h-4 w-4 sm:hidden" />
+                <Minimize2 className="h-5 w-5 sm:hidden" />
                 <X className="hidden h-5 w-5 sm:block" />
               </button>
             </div>
@@ -611,7 +611,7 @@ export default function ChatWidget({
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#25D366]/15 px-2 py-1 text-[11px] font-bold text-emerald-800 transition hover:bg-[#25D366]/25"
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-[#25D366]/15 px-2.5 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-[#25D366]/25"
               >
                 <MessageCircle className="h-3.5 w-3.5 text-[#16a34a]" />
                 WhatsApp
@@ -620,7 +620,7 @@ export default function ChatWidget({
           )}
 
           {/* Messages area */}
-          <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
+          <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain bg-slate-50 p-3.5 sm:p-4">
             {messages.map((msg) => {
               const isUser = msg.role === 'user';
               return (
@@ -629,7 +629,7 @@ export default function ChatWidget({
                   className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed shadow-xs ${
+                    className={`max-w-[88%] break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs sm:max-w-[85%] sm:text-[13px] ${
                       isUser
                         ? 'rounded-br-sm bg-emerald-600 font-medium text-white'
                         : 'rounded-bl-sm border border-slate-200 bg-white text-slate-800'
@@ -651,7 +651,7 @@ export default function ChatWidget({
                       key={`${opt.label}-${idx}`}
                       type="button"
                       onClick={() => handleOptionClick(opt)}
-                      className={`rounded-full border px-3 py-1.5 text-left text-xs font-bold transition active:scale-95 ${
+                      className={`min-h-[44px] rounded-2xl border px-3.5 py-2.5 text-left text-sm font-bold transition active:scale-95 sm:rounded-full sm:py-2 sm:text-xs ${
                         opt.intent === 'fast_track_buy' || idx === 0
                           ? 'border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
                           : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-100'
@@ -670,33 +670,41 @@ export default function ChatWidget({
                 className="animate-fade-slide-up rounded-2xl border border-emerald-200 bg-white p-3.5 shadow-sm"
               >
                 <div className="mb-2.5 flex items-center gap-2">
-                  <UserCheck className="h-4 w-4 text-emerald-600" />
+                  <UserCheck className="h-4 w-4 shrink-0 text-emerald-600" />
                   <p className="text-xs font-extrabold text-slate-900">
                     Datos rápidos para tu Diagnóstico Express (49 Bs.)
                   </p>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <input
                     type="text"
+                    inputMode="text"
+                    autoComplete="name"
+                    enterKeyHint="next"
                     required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Tu nombre completo"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none sm:text-sm"
                   />
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     <input
                       type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      enterKeyHint="next"
                       required
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       placeholder="WhatsApp (ej. 7XXXXXXX)"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                      className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none sm:text-sm"
                     />
                     <select
                       value={customerCity}
+                      autoComplete="address-level2"
                       onChange={(e) => setCustomerCity(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                      aria-label="Ciudad"
+                      className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2.5 text-base text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none sm:text-sm"
                     >
                       {BOLIVIA_CITIES.map((city) => (
                         <option key={city} value={city}>
@@ -709,7 +717,7 @@ export default function ChatWidget({
                     value={bankName}
                     onChange={(e) => setBankName(e.target.value)}
                     aria-label="Banco o entidad financiera"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-base text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none sm:text-sm"
                   >
                     {BOLIVIA_BANKS.map((bank) => (
                       <option key={bank} value={bank}>
@@ -717,12 +725,14 @@ export default function ChatWidget({
                       </option>
                     ))}
                   </select>
-                  <label className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2 text-[11px] text-slate-700 hover:border-emerald-500 hover:bg-emerald-50/40">
-                    <span className="flex items-center gap-1.5 truncate font-medium">
-                      <Upload className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                      {paymentPlanFileName
-                        ? paymentPlanFileName
-                        : 'Subir/escanear plan de pagos y pagos iniciales (opcional)'}
+                  <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5 text-xs text-slate-700 hover:border-emerald-500 hover:bg-emerald-50/40">
+                    <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                      <Upload className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <span className="truncate">
+                        {paymentPlanFileName
+                          ? paymentPlanFileName
+                          : 'Subir/escanear plan de pagos (opcional)'}
+                      </span>
                     </span>
                     <input
                       type="file"
@@ -733,19 +743,21 @@ export default function ChatWidget({
                   </label>
                   <textarea
                     rows={2}
+                    inputMode="text"
+                    enterKeyHint="done"
                     value={caseDescription}
                     onChange={(e) => setCaseDescription(e.target.value)}
                     placeholder="Breve descripción de lo que sucedió (ej. cuánto subió tu cuota o seguro)..."
-                    className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none sm:text-sm"
                   />
                   <button
                     type="submit"
                     disabled={isCreatingOrder}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-800 disabled:opacity-60"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-slate-800 active:scale-[0.99] disabled:opacity-60"
                   >
                     {isCreatingOrder ? (
                       <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        <Loader2 className="h-4 w-4 animate-spin" />
                         Registrando solicitud...
                       </>
                     ) : (
@@ -786,27 +798,30 @@ export default function ChatWidget({
           </div>
 
           {/* Input bar */}
-          <div className="border-t border-slate-200 bg-white p-3 sm:rounded-b-3xl">
+          <div className="border-t border-slate-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:rounded-b-3xl sm:pb-3">
             <form onSubmit={handleSendText} className="flex items-center gap-2">
               <input
                 type="text"
+                inputMode="text"
+                autoComplete="off"
+                enterKeyHint="send"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder="Escribe tu duda (ej. tasa, seguro, QR)..."
-                className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none sm:text-sm"
               />
               <button
                 type="submit"
                 disabled={isLoading || !inputText.trim()}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white transition hover:bg-emerald-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                 aria-label="Enviar mensaje"
               >
                 <Send className="h-4 w-4" />
               </button>
             </form>
-            <div className="mt-1.5 flex items-center justify-between gap-2 px-1 text-[10px] text-slate-400">
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
               <span className="flex items-center gap-1">
-                <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-600" />
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 Confidencial · Normativa ASFI
               </span>
               {!activeOrder && !showLeadForm && (
@@ -816,7 +831,7 @@ export default function ChatWidget({
                     userRequestedDiagnosticRef.current = true;
                     setShowLeadForm(true);
                   }}
-                  className="font-bold text-emerald-700 hover:underline"
+                  className="inline-flex min-h-[36px] items-center rounded-lg px-2 py-1 font-bold text-emerald-700 hover:bg-emerald-50 hover:underline"
                 >
                   Ir directo al Express (49 Bs.)
                 </button>
