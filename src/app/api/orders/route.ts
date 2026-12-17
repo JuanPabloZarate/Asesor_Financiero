@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import {
   addMessage,
   buildDedupKey,
+  countActiveOrdersByProductSlug,
   createOrder,
   createServiceRequest,
   createSession,
@@ -24,7 +25,12 @@ import {
   upsertInsight,
 } from '@/lib/db';
 import { analyzeSessionInsight } from '@/lib/chatEngine';
-import { getProductBySlug } from '@/data/knowledgeBase';
+import {
+  COMPLETE_ADVISORY_PRODUCT_SLUG,
+  COURSE_PRODUCT_SLUG,
+  COURSE_TOTAL_CUPOS,
+  getProductBySlug,
+} from '@/data/knowledgeBase';
 import type { ChatSession, OrderStatus, ServiceRequestStatus } from '@/types';
 
 interface CreateOrderBody {
@@ -284,6 +290,45 @@ export async function POST(request: NextRequest) {
     ).trim();
     const targetProduct = getProductBySlug(requestedProductSlug);
 
+    let authoritativeAmountBs = targetProduct.price_bs;
+    let appliedTier: 'free' | 'half_off' | 'regular' = 'regular';
+    let isFreeSpot = false;
+
+    if (targetProduct.slug === COURSE_PRODUCT_SLUG) {
+      const usados = await countActiveOrdersByProductSlug(COURSE_PRODUCT_SLUG);
+      if (usados >= COURSE_TOTAL_CUPOS) {
+        return NextResponse.json(
+          { ok: false, error: 'Cupos agotados para este curso.' },
+          { status: 409 }
+        );
+      }
+      if (usados === 0) {
+        authoritativeAmountBs = 0;
+        appliedTier = 'free';
+        isFreeSpot = true;
+      } else if (usados >= 1 && usados <= 5) {
+        authoritativeAmountBs = 44.5;
+        appliedTier = 'half_off';
+      } else {
+        authoritativeAmountBs = 89;
+        appliedTier = 'regular';
+      }
+    } else if (targetProduct.slug === COMPLETE_ADVISORY_PRODUCT_SLUG) {
+      authoritativeAmountBs = 189;
+      appliedTier = 'regular';
+    }
+
+    const effectiveNode = isFreeSpot
+      ? 5
+      : initialStatus === 'awaiting_validation'
+      ? 5
+      : 4;
+    const effectiveSessionStatus = isFreeSpot
+      ? 'paid'
+      : initialStatus === 'awaiting_validation'
+      ? 'awaiting_validation'
+      : 'qr_sent';
+
     let session: ChatSession | null = null;
     if (requestedSessionId) {
       session = await getSessionById(requestedSessionId);
@@ -303,12 +348,9 @@ export async function POST(request: NextRequest) {
         customer_name: customerName,
         customer_phone: customerPhone,
         customer_city: customerCity,
-        current_node: initialStatus === 'awaiting_validation' ? 5 : 4,
-        status:
-          initialStatus === 'awaiting_validation'
-            ? 'awaiting_validation'
-            : 'qr_sent',
-        drop_off_node: initialStatus === 'awaiting_validation' ? 5 : 4,
+        current_node: effectiveNode,
+        status: effectiveSessionStatus,
+        drop_off_node: effectiveNode,
         diagnostic_context: diagnosticContext,
         isTest: isTestFlag,
       });
@@ -318,18 +360,14 @@ export async function POST(request: NextRequest) {
           customer_name: customerName,
           customer_phone: customerPhone,
           customer_city: customerCity,
-          current_node: initialStatus === 'awaiting_validation' ? 5 : 4,
-          drop_off_node: initialStatus === 'awaiting_validation' ? 5 : 4,
-          status:
-            session.status === 'paid'
-              ? 'paid'
-              : initialStatus === 'awaiting_validation'
-              ? 'awaiting_validation'
-              : 'qr_sent',
+          current_node: effectiveNode,
+          drop_off_node: effectiveNode,
+          status: session.status === 'paid' ? 'paid' : effectiveSessionStatus,
           diagnostic_context: diagnosticContext ?? session.diagnostic_context,
         })) ?? session;
     }
 
+    const nowIso = new Date().toISOString();
     const order = await createOrder({
       order_code: generateOrderCode(),
       session_id: session.id,
@@ -341,15 +379,19 @@ export async function POST(request: NextRequest) {
       case_description: caseDescription,
       payment_plan_file_name: paymentPlanFileName,
       payment_plan_file_data: paymentPlanFileData,
-      amount_bs: targetProduct.price_bs,
-      receipt_note: receiptNote,
-      validation_mode: 'manual',
-      status: initialStatus,
+      amount_bs: authoritativeAmountBs,
+      receipt_note: isFreeSpot
+        ? receiptNote ?? 'Beca 1.º cupo gratis (beca_primer_cupo)'
+        : receiptNote,
+      validation_mode: isFreeSpot ? 'auto' : 'manual',
+      status: isFreeSpot ? 'approved' : initialStatus,
+      validated_by: isFreeSpot ? 'beca_primer_cupo' : undefined,
+      validated_at: isFreeSpot ? nowIso : undefined,
       isTest: isTestFlag,
       dedupKey: buildDedupKey([
         customerPhone,
         bankName ?? '',
-        targetProduct.price_bs,
+        authoritativeAmountBs,
         targetProduct.slug,
       ]),
     });
@@ -366,19 +408,27 @@ export async function POST(request: NextRequest) {
           bankName,
         },
         requiresAdvisor: true,
-        qualificationReason: `Orden QR generada (${order.order_code})`,
+        qualificationReason: isFreeSpot
+          ? `1.º cupo gratis confirmado (${order.order_code})`
+          : `Orden QR generada (${order.order_code})`,
       });
     }
 
     await addMessage({
       session_id: session.id,
       role: 'assistant',
-      content: `¡Listo, ${customerName}! Generé tu orden ${order.order_code} por ${order.amount_bs} Bs. Escanea el QR desde tu app bancaria y pulsa "Ya pagué" para validar en minutos.`,
-      options_shown: [
-        { label: '¿Es seguro pagar por QR?', intent: 'objection', next_node: 3 },
-        { label: 'Prefiero ayuda por WhatsApp', intent: 'whatsapp_rescue', next_node: 6 },
-      ],
-      node_at_time: 4,
+      content: isFreeSpot
+        ? `¡Felicidades, ${customerName}! Ocupaste el 1.º cupo GRATIS (${order.order_code}) para el Curso en Vivo de 3 Horas (Viernes 18 de diciembre, 7:00 PM). Tu inscripción quedó confirmada al instante.`
+        : `¡Listo, ${customerName}! Generé tu orden ${order.order_code} por ${order.amount_bs} Bs. Escanea el QR desde tu app bancaria y pulsa "Ya pagué" para validar en minutos.`,
+      options_shown: isFreeSpot
+        ? [
+            { label: 'Prefiero ayuda por WhatsApp', intent: 'whatsapp_rescue', next_node: 6 },
+          ]
+        : [
+            { label: '¿Es seguro pagar por QR?', intent: 'objection', next_node: 3 },
+            { label: 'Prefiero ayuda por WhatsApp', intent: 'whatsapp_rescue', next_node: 6 },
+          ],
+      node_at_time: effectiveNode,
       quick_reply_used: false,
       tokens_used: 0,
       latency_ms: 0,
@@ -387,7 +437,16 @@ export async function POST(request: NextRequest) {
     const messages = await listMessagesBySession(session.id);
     await upsertInsight(analyzeSessionInsight(session, messages));
 
-    return NextResponse.json({ ok: true, order, session }, { status: 201 });
+    return NextResponse.json(
+      {
+        ok: true,
+        order: isFreeSpot ? { ...order, payment_method: 'beca_primer_cupo' } : order,
+        session,
+        isFreeSpot,
+        appliedTier,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error('[api/orders POST] Error:', error);
     return NextResponse.json(

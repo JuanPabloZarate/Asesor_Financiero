@@ -94,6 +94,104 @@ export const EXPRESS_PRODUCT: Product = {
   },
 };
 
+export const COURSE_PRODUCT_ID = 'curso-seguridad-bancaria';
+export const COURSE_PRODUCT_SLUG = 'curso-seguridad-bancaria';
+export const COURSE_TOTAL_CUPOS = 50;
+
+export const COURSE_PRODUCT: Product = {
+  id: COURSE_PRODUCT_ID,
+  slug: COURSE_PRODUCT_SLUG,
+  name: 'Curso en Vivo 3 Horas: Vulnerabilidades, Intermitencia y Fraudes Bancarios (Diciembre 2026)',
+  subtitle:
+    'Aprende en vivo a detectar vulnerabilidades en tu celular, actuar ante intermitencias bancarias y presentar reclamos formales ante tu Banco y ASFI',
+  price_bs: 89,
+  original_price_bs: 89,
+  delivery_time: 'Viernes 18 de diciembre, 7:00 PM (3 horas en vivo)',
+  guarantee:
+    '1.º inscrito GRATIS (Bs 0), puestos 2 al 6 con 50% desc. (Bs 44.50), resto Bs 89.- (máx. 50 cupos)',
+  qr_image_url: '/qr-pago.png',
+  active: true,
+  knowledge_base: {
+    summary:
+      'Curso práctico en vivo de 3 horas (Viernes 18 de diciembre, 7:00 PM hora Bolivia) para proteger tu dinero ante la ola de fraudes e intermitencias bancarias de diciembre 2026. Incluye: identificación de vulnerabilidades en tu celular y apps bancarias, protocolo ante débitos duplicados o transferencias retenidas, y redacción de reclamo formal ante el Punto de Reclamo (PRM) y ASFI. Cupos escalonados: 1.º inscrito GRATIS (Bs 0), puestos 2 al 6 con 50% de descuento (Bs 44.50) y cupos regulares Bs 89.- (máximo 50 cupos).',
+    benefits: [
+      'Módulo 1: Identificación de vulnerabilidades en tu celular, apps de acceso remoto, APKs externos y permisos críticos de SMS/Accesibilidad.',
+      'Módulo 2: Protocolo de acción inmediata ante intermitencias bancarias, transferencias retenidas y débitos duplicados en fechas pico.',
+      'Módulo 3: Ruta técnica y estructura de reclamo formal ante el Punto de Reclamo (PRM) de tu banco y escalamiento a la ASFI.',
+      'Beneficio por orden de inscripción: 1.º cupo GRATIS (Bs 0), puestos 2 al 6 al 50% (Bs 44.50) y resto Bs 89.- (máx. 50 participantes).',
+    ],
+    includes: [
+      '3 horas de clase en vivo (Viernes 18 de diciembre, 7:00 PM hora Bolivia)',
+      'Checklist de blindaje móvil y preservación de evidencia digital',
+      'Plantilla de reclamo formal para Punto de Reclamo (PRM) y ASFI',
+      'Sesión de preguntas y respuestas en vivo sobre casos reales en Bolivia',
+    ],
+    deliveryTime: 'Viernes 18 de diciembre, 7:00 PM (3 horas en vivo)',
+    guarantee:
+      '1.º inscrito GRATIS (Bs 0), puestos 2 al 6 con 50% desc. (Bs 44.50), resto Bs 89.- (máx. 50 cupos)',
+    asfiContext: [
+      'La Recopilación de Normas para Servicios Financieros (RNSF) de ASFI obliga a los bancos a mantener canales de bloqueo inmediato y un Punto de Reclamo (PRM) con código de seguimiento.',
+      'Ante débitos no reconocidos o fallas por intermitencia en banca móvil/QR, preservar capturas, extractos y comprobantes es clave para exigir restitución.',
+      'Si el banco no responde o rechaza sin sustento técnico, procede el escalamiento ante la Defensoría del Consumidor Financiero de ASFI.',
+    ],
+    commonObjections: {
+      piden_claves:
+        'Nunca. Jamás te pediremos contraseñas, PINs, códigos SMS/OTP ni tokens bancarios.',
+      precio:
+        'El 1.º inscrito entra GRATIS (Bs 0), los puestos 2 al 6 pagan Bs 44.50 (50% OFF) y los demás cupos regulares Bs 89.- hasta completar 50 lugares.',
+      horario:
+        'La sesión en vivo es el Viernes 18 de diciembre a las 7:00 PM (hora Bolivia, 3 horas).',
+    },
+  },
+};
+
+export const COMPLETE_ADVISORY_PRODUCT_ID = 'asesoria-completa-asfi';
+export const COMPLETE_ADVISORY_PRODUCT_SLUG = 'asesoria-completa-asfi';
+export const COMPLETE_ADVISORY_TOTAL_CUPOS = 20;
+
+export const COMPLETE_ADVISORY_PRODUCT: Product = {
+  id: COMPLETE_ADVISORY_PRODUCT_ID,
+  slug: COMPLETE_ADVISORY_PRODUCT_SLUG,
+  name: 'Servicio de Asesoría Completa 1 a 1: Defensa Banco y ASFI',
+  subtitle:
+    'Revisión prioritaria 1 a 1 de tu caso + acceso incluido al Curso en Vivo de 3 Horas + redacción de reclamo formal Banco y ASFI',
+  price_bs: 189,
+  delivery_time: 'Revisión prioritaria 1 a 1 + acceso incluido al Curso de 3 Horas',
+  guarantee:
+    'Análisis completo de tu caso, estrategia de resguardo y redacción de reclamo formal ante Banco y ASFI',
+  qr_image_url: '/qr-pago.png',
+  active: true,
+  knowledge_base: {
+    summary:
+      'Por Bs. 189 accedes a nuestro Servicio de Asesoría Completa 1 a 1 para analizar tu caso particular ante tu banco en Bolivia, diseñar tu estrategia de resguardo de fondos, redactar tu reclamo formal para el Punto de Reclamo (PRM) y escalamiento ante la ASFI, e incluye acceso completo al Curso en Vivo de 3 Horas del Viernes 18 de diciembre.',
+    benefits: [
+      'Revisión prioritaria 1 a 1 de tu situación bancaria, movimientos observados o vulnerabilidad detectada.',
+      'Acceso incluido al Curso en Vivo de 3 Horas (Viernes 18 de diciembre, 7:00 PM).',
+      'Estrategia personalizada de resguardo y diversificación de fondos en entidades reguladas por ASFI.',
+      'Redacción de carta/reclamo formal listo para presentar en el Punto de Reclamo (PRM) de tu banco y ante la ASFI.',
+    ],
+    includes: [
+      'Sesión/revisión prioritaria 1 a 1 de tu caso específico',
+      'Acceso incluido al Curso en Vivo de 3 Horas (Viernes 18/12, 7:00 PM)',
+      'Redacción personalizada de reclamo formal ante Banco (PRM) y ASFI',
+      'Plan de resguardo y blindaje de cuentas sin pedir contraseñas ni PINs',
+    ],
+    deliveryTime: 'Revisión prioritaria 1 a 1 + acceso incluido al Curso de 3 Horas',
+    guarantee:
+      'Análisis completo de tu caso, estrategia de resguardo y redacción de reclamo formal ante Banco y ASFI',
+    asfiContext: [
+      'Todo consumidor financiero en Bolivia tiene derecho a presentar reclamo formal documentado en el Punto de Reclamo (PRM) de su entidad.',
+      'Una redacción técnica con respaldo normativo RNSF/ASFI acelera la atención y prepara el expediente para escalamiento ante la Defensoría del Consumidor Financiero de ASFI.',
+    ],
+    commonObjections: {
+      piden_claves:
+        'Nunca solicitamos contraseñas, PINs, códigos OTP ni acceso remoto a tu dispositivo.',
+      incluye_curso:
+        'Sí, la Asesoría Completa 1 a 1 de Bs. 189 incluye automáticamente tu acceso al Curso en Vivo de 3 Horas.',
+    },
+  },
+};
+
 export const SECURITY_PRODUCT_ID = 'asesoria-seguridad-asfi';
 export const SECURITY_PRODUCT_SLUG = 'asesoria-seguridad-asfi';
 export const SECURITY_TOTAL_CUPOS = 50;
@@ -148,7 +246,12 @@ export const SECURITY_PRODUCT: Product = {
   },
 };
 
-export const PRODUCTS_CATALOG: Product[] = [EXPRESS_PRODUCT, SECURITY_PRODUCT];
+export const PRODUCTS_CATALOG: Product[] = [
+  EXPRESS_PRODUCT,
+  COURSE_PRODUCT,
+  COMPLETE_ADVISORY_PRODUCT,
+  SECURITY_PRODUCT,
+];
 
 export function getProductBySlug(slug?: string | null): Product {
   const normalized = (slug ?? '').trim().toLowerCase();
