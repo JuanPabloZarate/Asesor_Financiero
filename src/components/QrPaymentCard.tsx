@@ -97,10 +97,10 @@ export default function QrPaymentCard({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
+    <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
+      <div className="mb-2.5 flex items-center justify-between border-b border-slate-100 pb-2.5 sm:mb-3">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
             <QrCode className="h-4 w-4" />
           </div>
           <div>
@@ -112,7 +112,7 @@ export default function QrPaymentCard({
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-200"
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-200"
                 title="Copiar código de orden"
               >
                 {copied ? (
@@ -151,7 +151,7 @@ export default function QrPaymentCard({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1ebe5d]"
+            className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1ebe5d]"
           >
             <MessageCircle className="h-4 w-4" />
             Contactar por WhatsApp
@@ -170,7 +170,7 @@ export default function QrPaymentCard({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#1ebe5d]"
+            className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1ebe5d]"
           >
             <MessageCircle className="h-4 w-4" />
             Contactar por WhatsApp
@@ -179,7 +179,7 @@ export default function QrPaymentCard({
       ) : (
         <>
           {status === 'rejected' && (
-            <div className="mb-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800">
+            <div className="mb-2.5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 sm:mb-3">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>
                 No pudimos confirmar el abono anterior. Por favor verifica el monto exacto ({amountBs} Bs.) e intenta enviar nuevamente tu referencia.
@@ -187,14 +187,14 @@ export default function QrPaymentCard({
             </div>
           )}
 
-          <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
-            <div className="rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-slate-200">
+          <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5 sm:p-3">
+            <div className="rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-200 sm:p-2.5">
               {!customQrError ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={customQrUrl}
                   alt={`Código QR de pago para orden ${orderCode}`}
-                  className="h-48 w-auto max-w-full object-contain"
+                  className="h-40 w-auto max-w-full object-contain sm:h-48"
                   onError={() => setCustomQrError(true)}
                 />
               ) : (
@@ -222,24 +222,31 @@ export default function QrPaymentCard({
                 </svg>
               )}
             </div>
-            <p className="mt-2 text-center text-[11px] leading-snug text-slate-600">
+            <p className="mt-1.5 text-center text-[11px] leading-snug text-slate-600 sm:mt-2">
               Escanea desde tu app bancaria (BNB, Unión, Mercantil, BCP, Bisa, FIE, Ganadero o Yape).
             </p>
           </div>
 
-          <div className="mt-3 space-y-2">
+          <div className="mt-2.5 space-y-2 sm:mt-3">
+            <label htmlFor={`qr-receipt-note-${orderCode}`} className="sr-only">
+              Número de referencia o nombre del titular
+            </label>
             <input
+              id={`qr-receipt-note-${orderCode}`}
               type="text"
+              inputMode="text"
+              autoComplete="off"
+              enterKeyHint="send"
               value={receiptNote}
               onChange={(e) => setReceiptNote(e.target.value)}
-              placeholder="Opcional: Nro. de referencia o nombre del titular"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
+              placeholder="Opcional: Nro. de referencia o titular"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-base text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none sm:text-sm"
             />
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => onConfirmPayment(receiptNote.trim() || undefined)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-base font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
             >
               <Send className="h-4 w-4" />
               {isSubmitting
@@ -248,8 +255,8 @@ export default function QrPaymentCard({
             </button>
           </div>
 
-          <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+          <div className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 sm:mt-2.5">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
             <span>Validación segura con código {orderCode} y garantía total</span>
           </div>
         </>

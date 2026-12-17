@@ -8,21 +8,30 @@ export default function HeroAmbientBg() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-b from-[#020617] via-[#0F172A] to-[#020617]"
     >
-      {/* Primary soft breathing emerald glow (top-right) */}
+      {/* Top subtle emerald horizon line & glow for clean header-to-hero transition */}
       <div
-        className="animate-hero-breath-primary absolute -right-24 -top-28 h-[460px] w-[460px] rounded-full sm:h-[560px] sm:w-[560px]"
+        className="absolute inset-x-0 top-0 h-32 sm:h-40"
         style={{
           background:
-            'radial-gradient(circle, rgba(16, 185, 129, 0.13) 0%, rgba(16, 185, 129, 0.04) 42%, transparent 72%)',
+            'radial-gradient(ellipse 80% 100% at 50% 0%, rgba(16, 185, 129, 0.12) 0%, transparent 75%)',
+        }}
+      />
+
+      {/* Primary soft breathing emerald glow (top-right) */}
+      <div
+        className="animate-hero-breath-primary absolute -right-24 -top-24 h-[340px] w-[340px] rounded-full sm:-top-28 sm:h-[560px] sm:w-[560px]"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, rgba(16, 185, 129, 0.04) 42%, transparent 72%)',
         }}
       />
 
       {/* Secondary soft breathing emerald glow (bottom-left) */}
       <div
-        className="animate-hero-breath-secondary absolute -bottom-36 -left-24 h-[420px] w-[420px] rounded-full sm:h-[520px] sm:w-[520px]"
+        className="animate-hero-breath-secondary absolute -bottom-28 -left-24 h-[320px] w-[320px] rounded-full sm:-bottom-36 sm:h-[520px] sm:w-[520px]"
         style={{
           background:
-            'radial-gradient(circle, rgba(16, 185, 129, 0.09) 0%, rgba(16, 185, 129, 0.03) 45%, transparent 72%)',
+            'radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, rgba(16, 185, 129, 0.03) 45%, transparent 72%)',
         }}
       />
 
@@ -34,9 +43,9 @@ export default function HeroAmbientBg() {
             'linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px)',
           backgroundSize: '40px 40px',
           maskImage:
-            'radial-gradient(ellipse 78% 68% at 50% 45%, black 20%, transparent 100%)',
+            'radial-gradient(ellipse 82% 72% at 50% 45%, black 20%, transparent 100%)',
           WebkitMaskImage:
-            'radial-gradient(ellipse 78% 68% at 50% 45%, black 20%, transparent 100%)',
+            'radial-gradient(ellipse 82% 72% at 50% 45%, black 20%, transparent 100%)',
         }}
       />
 
@@ -44,8 +53,8 @@ export default function HeroAmbientBg() {
       <svg
         viewBox="0 0 1440 560"
         fill="none"
-        preserveAspectRatio="none"
-        className="absolute inset-0 h-full w-full"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 h-full w-full opacity-90 sm:opacity-100"
       >
         <defs>
           <linearGradient id="heroCurveStroke" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -86,6 +95,14 @@ export default function HeroAmbientBg() {
           className="animate-hero-curve-flow"
         />
       </svg>
+
+      {/* Bottom soft fade & hairline for clean hero-to-footer transition */}
+      <div
+        className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#020617] via-[#020617]/60 to-transparent sm:h-28"
+      />
+      <div
+        className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-500/25 to-transparent"
+      />
     </div>
   );
 }
