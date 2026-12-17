@@ -16,16 +16,22 @@ import {
 } from 'firebase/firestore';
 import { getFirestoreClient, isFirebaseConfigured } from '@/lib/firebase';
 
-const FIRESTORE_OP_TIMEOUT_MS = 3500;
+const FIRESTORE_OP_TIMEOUT_MS = 2500;
+let firestoreCircuitOpenUntil = 0;
+
+function getActiveFirestore() {
+  if (Date.now() < firestoreCircuitOpenUntil) return null;
+  return getFirestoreClient();
+}
 
 function withFirestoreTimeout<T>(promise: Promise<T>, op: string): Promise<T> {
   return Promise.race([
     promise,
     new Promise<T>((_, reject) =>
-      setTimeout(
-        () => reject(new Error(`[db] Firestore ${op} timeout (${FIRESTORE_OP_TIMEOUT_MS}ms)`)),
-        FIRESTORE_OP_TIMEOUT_MS
-      )
+      setTimeout(() => {
+        firestoreCircuitOpenUntil = Date.now() + 60_000;
+        reject(new Error(`[db] Firestore ${op} timeout (${FIRESTORE_OP_TIMEOUT_MS}ms)`));
+      }, FIRESTORE_OP_TIMEOUT_MS)
     ),
   ]);
 }
@@ -268,10 +274,14 @@ export async function createSession(
     updated_at: now,
   };
 
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    await setDoc(doc(firestore, 'chat_sessions', session.id), stripUndefined(session as unknown as Record<string, unknown>));
-    return session;
+    try {
+      await setDoc(doc(firestore, 'chat_sessions', session.id), stripUndefined(session as unknown as Record<string, unknown>));
+      return session;
+    } catch (err) {
+      console.warn('[db] createSession Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -281,10 +291,14 @@ export async function createSession(
 }
 
 export async function getSessionById(id: string): Promise<ChatSession | null> {
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    const snap = await getDoc(doc(firestore, 'chat_sessions', id));
-    return snap.exists() ? (snap.data() as ChatSession) : null;
+    try {
+      const snap = await getDoc(doc(firestore, 'chat_sessions', id));
+      return snap.exists() ? (snap.data() as ChatSession) : null;
+    } catch (err) {
+      console.warn('[db] getSessionById Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -292,15 +306,19 @@ export async function getSessionById(id: string): Promise<ChatSession | null> {
 }
 
 export async function getSessionByCode(sessionCode: string): Promise<ChatSession | null> {
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    const q = query(
-      collection(firestore, 'chat_sessions'),
-      where('session_code', '==', sessionCode),
-      firestoreLimit(1)
-    );
-    const snap = await getDocs(q);
-    return snap.empty ? null : (snap.docs[0].data() as ChatSession);
+    try {
+      const q = query(
+        collection(firestore, 'chat_sessions'),
+        where('session_code', '==', sessionCode),
+        firestoreLimit(1)
+      );
+      const snap = await getDocs(q);
+      return snap.empty ? null : (snap.docs[0].data() as ChatSession);
+    } catch (err) {
+      console.warn('[db] getSessionByCode Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -314,20 +332,24 @@ export async function getLatestSessionByAnonymousId(
   anonymousId: string,
   productId?: string
 ): Promise<ChatSession | null> {
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    const q = query(
-      collection(firestore, 'chat_sessions'),
-      where('anonymous_id', '==', anonymousId),
-      orderBy('updated_at', 'desc'),
-      firestoreLimit(10)
-    );
-    const snap = await getDocs(q);
-    const items = snap.docs.map((d) => d.data() as ChatSession);
-    if (productId) {
-      return items.find((s) => s.product_id === productId) ?? null;
+    try {
+      const q = query(
+        collection(firestore, 'chat_sessions'),
+        where('anonymous_id', '==', anonymousId),
+        orderBy('updated_at', 'desc'),
+        firestoreLimit(10)
+      );
+      const snap = await getDocs(q);
+      const items = snap.docs.map((d) => d.data() as ChatSession);
+      if (productId) {
+        return items.find((s) => s.product_id === productId) ?? null;
+      }
+      return items[0] ?? null;
+    } catch (err) {
+      console.warn('[db] getLatestSessionByAnonymousId Firestore fallback:', err);
     }
-    return items[0] ?? null;
   }
 
   const store = readLocalStore();
@@ -346,14 +368,18 @@ export async function updateSession(
   patch: Partial<ChatSession>
 ): Promise<ChatSession | null> {
   const updatedAt = new Date().toISOString();
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    const ref = doc(firestore, 'chat_sessions', id);
-    const existing = await getDoc(ref);
-    if (!existing.exists()) return null;
-    const payload = stripUndefined({ ...patch, updated_at: updatedAt } as Record<string, unknown>);
-    await updateDoc(ref, payload);
-    return { ...(existing.data() as ChatSession), ...payload } as ChatSession;
+    try {
+      const ref = doc(firestore, 'chat_sessions', id);
+      const existing = await getDoc(ref);
+      if (!existing.exists()) return null;
+      const payload = stripUndefined({ ...patch, updated_at: updatedAt } as Record<string, unknown>);
+      await updateDoc(ref, payload);
+      return { ...(existing.data() as ChatSession), ...payload } as ChatSession;
+    } catch (err) {
+      console.warn('[db] updateSession Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -370,15 +396,19 @@ export async function updateSession(
 }
 
 export async function listSessions(maxItems = 100): Promise<ChatSession[]> {
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    const q = query(
-      collection(firestore, 'chat_sessions'),
-      orderBy('updated_at', 'desc'),
-      firestoreLimit(maxItems)
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as ChatSession);
+    try {
+      const q = query(
+        collection(firestore, 'chat_sessions'),
+        orderBy('updated_at', 'desc'),
+        firestoreLimit(maxItems)
+      );
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => d.data() as ChatSession);
+    } catch (err) {
+      console.warn('[db] listSessions Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -400,13 +430,17 @@ export async function addMessage(
     created_at: new Date().toISOString(),
   };
 
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    await setDoc(
-      doc(firestore, 'chat_messages', message.id),
-      stripUndefined(message as unknown as Record<string, unknown>)
-    );
-    return message;
+    try {
+      await setDoc(
+        doc(firestore, 'chat_messages', message.id),
+        stripUndefined(message as unknown as Record<string, unknown>)
+      );
+      return message;
+    } catch (err) {
+      console.warn('[db] addMessage Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -418,15 +452,19 @@ export async function addMessage(
 export async function listMessagesBySession(
   sessionId: string
 ): Promise<ChatMessage[]> {
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    const q = query(
-      collection(firestore, 'chat_messages'),
-      where('session_id', '==', sessionId),
-      orderBy('created_at', 'asc')
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => d.data() as ChatMessage);
+    try {
+      const q = query(
+        collection(firestore, 'chat_messages'),
+        where('session_id', '==', sessionId),
+        orderBy('created_at', 'asc')
+      );
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => d.data() as ChatMessage);
+    } catch (err) {
+      console.warn('[db] listMessagesBySession Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -545,16 +583,20 @@ export async function getOrderByCode(orderCode: string): Promise<QROrder | null>
 export async function getOrderBySessionId(
   sessionId: string
 ): Promise<QROrder | null> {
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    const q = query(
-      collection(firestore, 'qr_orders'),
-      where('session_id', '==', sessionId),
-      orderBy('created_at', 'desc'),
-      firestoreLimit(1)
-    );
-    const snap = await getDocs(q);
-    return snap.empty ? null : (snap.docs[0].data() as QROrder);
+    try {
+      const q = query(
+        collection(firestore, 'qr_orders'),
+        where('session_id', '==', sessionId),
+        orderBy('created_at', 'desc'),
+        firestoreLimit(1)
+      );
+      const snap = await getDocs(q);
+      return snap.empty ? null : (snap.docs[0].data() as QROrder);
+    } catch (err) {
+      console.warn('[db] getOrderBySessionId Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -625,13 +667,17 @@ export async function upsertInsight(
     analyzed_at: analyzedAt,
   };
 
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    await setDoc(
-      doc(firestore, 'chat_insights', insight.id),
-      stripUndefined(insight as unknown as Record<string, unknown>)
-    );
-    return insight;
+    try {
+      await setDoc(
+        doc(firestore, 'chat_insights', insight.id),
+        stripUndefined(insight as unknown as Record<string, unknown>)
+      );
+      return insight;
+    } catch (err) {
+      console.warn('[db] upsertInsight Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -643,15 +689,19 @@ export async function upsertInsight(
 export async function getInsightBySessionId(
   sessionId: string
 ): Promise<ChatInsight | null> {
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    const q = query(
-      collection(firestore, 'chat_insights'),
-      where('session_id', '==', sessionId),
-      firestoreLimit(1)
-    );
-    const snap = await getDocs(q);
-    return snap.empty ? null : (snap.docs[0].data() as ChatInsight);
+    try {
+      const q = query(
+        collection(firestore, 'chat_insights'),
+        where('session_id', '==', sessionId),
+        firestoreLimit(1)
+      );
+      const snap = await getDocs(q);
+      return snap.empty ? null : (snap.docs[0].data() as ChatInsight);
+    } catch (err) {
+      console.warn('[db] getInsightBySessionId Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -1576,10 +1626,14 @@ export interface UpsertConversationTurnInput {
 export async function getConversationBySessionId(
   sessionId: string
 ): Promise<AIChatConversation | null> {
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    const snap = await getDoc(doc(firestore, 'chat_conversations', sessionId));
-    return snap.exists() ? (snap.data() as AIChatConversation) : null;
+    try {
+      const snap = await getDoc(doc(firestore, 'chat_conversations', sessionId));
+      return snap.exists() ? (snap.data() as AIChatConversation) : null;
+    } catch (err) {
+      console.warn('[db] getConversationBySessionId Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
@@ -1648,13 +1702,17 @@ export async function upsertConversationTurn(
     last_message_at: lastMessageAt,
   };
 
-  const firestore = getFirestoreClient();
+  const firestore = getActiveFirestore();
   if (firestore) {
-    await setDoc(
-      doc(firestore, 'chat_conversations', conversation.id),
-      stripUndefined(conversation as unknown as Record<string, unknown>)
-    );
-    return conversation;
+    try {
+      await setDoc(
+        doc(firestore, 'chat_conversations', conversation.id),
+        stripUndefined(conversation as unknown as Record<string, unknown>)
+      );
+      return conversation;
+    } catch (err) {
+      console.warn('[db] upsertConversationTurn Firestore fallback:', err);
+    }
   }
 
   const store = readLocalStore();
