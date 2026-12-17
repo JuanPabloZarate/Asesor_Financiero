@@ -445,108 +445,8 @@ export default function ExpressRequestModal({
         {/* Body */}
         <div className="overflow-y-auto p-5 sm:p-6">
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* Columna Izquierda: Plan de Pagos + Datos */}
+            {/* Columna Izquierda: Datos + Plan de Pagos opcional */}
             <div className="space-y-4 lg:col-span-7">
-              {/* Escaneo / Carga de Plan de Pagos */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-extrabold text-slate-900">
-                      Escanea o sube tu Plan de Pagos (Recomendado)
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Foto legible de tu última boleta/plan o PDF.
-                    </p>
-                  </div>
-                  {paymentPlanFileName && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
-                      <CheckCircle2 className="h-3 w-3" />
-                      Adjunto
-                    </span>
-                  )}
-                </div>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*,.pdf"
-                  onChange={handleFileSelected}
-                  className="hidden"
-                />
-                <input
-                  ref={cameraInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handleFileSelected}
-                  className="hidden"
-                />
-
-                {!paymentPlanFileName ? (
-                  <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      disabled={phase !== 'form'}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 transition hover:border-emerald-500 hover:bg-emerald-50/40 disabled:opacity-60"
-                    >
-                      <Upload className="h-4 w-4 text-emerald-600" />
-                      Subir foto o PDF
-                    </button>
-                    <button
-                      type="button"
-                      disabled={phase !== 'form'}
-                      onClick={() => cameraInputRef.current?.click()}
-                      className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 transition hover:border-emerald-500 hover:bg-emerald-50/40 disabled:opacity-60"
-                    >
-                      <Camera className="h-4 w-4 text-emerald-600" />
-                      Escanear con cámara
-                    </button>
-                  </div>
-                ) : (
-                  <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white p-2.5">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      {paymentPlanFileData?.startsWith('data:image/') ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={paymentPlanFileData}
-                          alt="Vista previa del plan de pagos"
-                          className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-                          <FileText className="h-5 w-5" />
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-slate-900">
-                          {paymentPlanFileName}
-                        </p>
-                        <p className="text-[11px] text-emerald-700">
-                          Listo para revisión del asesor
-                        </p>
-                      </div>
-                    </div>
-                    {phase === 'form' && (
-                      <button
-                        type="button"
-                        onClick={clearAttachment}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                        title="Quitar archivo"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {uploadNotice && (
-                  <p className="mt-1.5 text-[11px] font-medium text-amber-700">
-                    {uploadNotice}
-                  </p>
-                )}
-              </div>
-
               {/* Datos mínimos + Selectores rápidos */}
               <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3.5">
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -676,6 +576,106 @@ export default function ExpressRequestModal({
                     className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none disabled:opacity-60"
                   />
                 </div>
+              </div>
+
+              {/* Escaneo / Carga de Plan de Pagos (opcional, al final) */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-extrabold text-slate-900">
+                      Escanea o sube tu Plan de Pagos (opcional)
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Foto legible de tu última boleta/plan o PDF. Si no lo tienes a mano, puedes enviarlo después.
+                    </p>
+                  </div>
+                  {paymentPlanFileName && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Adjunto
+                    </span>
+                  )}
+                </div>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,.pdf"
+                  onChange={handleFileSelected}
+                  className="hidden"
+                />
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleFileSelected}
+                  className="hidden"
+                />
+
+                {!paymentPlanFileName ? (
+                  <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      disabled={phase !== 'form'}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 transition hover:border-emerald-500 hover:bg-emerald-50/40 disabled:opacity-60"
+                    >
+                      <Upload className="h-4 w-4 text-emerald-600" />
+                      Subir foto o PDF
+                    </button>
+                    <button
+                      type="button"
+                      disabled={phase !== 'form'}
+                      onClick={() => cameraInputRef.current?.click()}
+                      className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 transition hover:border-emerald-500 hover:bg-emerald-50/40 disabled:opacity-60"
+                    >
+                      <Camera className="h-4 w-4 text-emerald-600" />
+                      Escanear con cámara
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white p-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {paymentPlanFileData?.startsWith('data:image/') ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={paymentPlanFileData}
+                          alt="Vista previa del plan de pagos"
+                          className="h-11 w-11 shrink-0 rounded-lg border border-slate-200 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                          <FileText className="h-5 w-5" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-slate-900">
+                          {paymentPlanFileName}
+                        </p>
+                        <p className="text-[11px] text-emerald-700">
+                          Listo para revisión del asesor
+                        </p>
+                      </div>
+                    </div>
+                    {phase === 'form' && (
+                      <button
+                        type="button"
+                        onClick={clearAttachment}
+                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                        title="Quitar archivo"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {uploadNotice && (
+                  <p className="mt-1.5 text-[11px] font-medium text-amber-700">
+                    {uploadNotice}
+                  </p>
+                )}
               </div>
             </div>
 
