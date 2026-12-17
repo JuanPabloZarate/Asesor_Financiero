@@ -380,7 +380,7 @@ export default function ExpressRequestModal({
 
   const whatsappUrl = createdOrder
     ? `https://wa.me/59167320332?text=${encodeURIComponent(
-        `Hola Crédito Asesor, envié mi solicitud ${createdOrder.order_code} (${
+        `Hola Asesor Bancario, envié mi solicitud ${createdOrder.order_code} (${
           phase === 'approved' ? 'Pagado' : 'Pendiente de validación'
         }) por Bs. ${EXPRESS_PRODUCT.price_bs}. Nombre: ${customerName.trim()}${
           bankName ? ` | Banco: ${bankName}` : ''

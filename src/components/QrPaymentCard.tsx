@@ -81,7 +81,7 @@ export default function QrPaymentCard({
   const [customQrError, setCustomQrError] = useState(false);
   const customQrUrl = process.env.NEXT_PUBLIC_QR_IMAGE_URL || '/qr-pago.png';
   const whatsappUrl = `https://wa.me/59167320332?text=${encodeURIComponent(
-    `Hola Crédito Asesor, mi número de orden es ${orderCode} (Diagnóstico Express ${amountBs} Bs.). Quisiera continuar por WhatsApp.`
+    `Hola Asesor Bancario, mi número de orden es ${orderCode} (Diagnóstico Express ${amountBs} Bs.). Quisiera continuar por WhatsApp.`
   )}`;
 
   const matrix = useMemo(() => generateQrMatrix(orderCode), [orderCode]);

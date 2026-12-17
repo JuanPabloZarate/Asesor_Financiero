@@ -549,7 +549,7 @@ export default function ChatWidget({
           </span>
           <div className="text-left">
             <p className="text-xs font-extrabold leading-tight">
-              Asesor IA · Crédito Asesor
+              Asesor IA · Asesor Bancario
             </p>
           </div>
           <MessageSquare className="h-4 w-4 text-emerald-400" />
@@ -567,7 +567,7 @@ export default function ChatWidget({
               </div>
               <div>
                 <h3 className="text-sm font-extrabold leading-tight">
-                  Crédito Asesor
+                  Asesor Bancario
                 </h3>
                 <p className="flex items-center gap-1 text-[11px] text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -607,7 +607,7 @@ export default function ChatWidget({
               </div>
               <a
                 href={`https://wa.me/59167320332?text=${encodeURIComponent(
-                  `Hola Crédito Asesor, mi número de orden es ${activeOrder.order_code} (Diagnóstico Express ${activeOrder.amount_bs} Bs.). Quisiera continuar por WhatsApp.`
+                  `Hola Asesor Bancario, mi número de orden es ${activeOrder.order_code} (Diagnóstico Express ${activeOrder.amount_bs} Bs.). Quisiera continuar por WhatsApp.`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"

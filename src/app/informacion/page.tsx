@@ -27,12 +27,12 @@ export default function InformacionPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <img
-              src="/brand/logo-ca-dark.svg"
-              alt="Logo Crédito Asesor"
+              src="/brand/logo-ab-dark.svg"
+              alt="Logo Asesor Bancario"
               className="h-9 w-9 rounded-xl shadow-sm"
             />
             <span className="text-base font-extrabold tracking-tight text-slate-900">
-              Crédito Asesor
+              Asesor Bancario
             </span>
           </Link>
 
@@ -400,7 +400,7 @@ export default function InformacionPage() {
       <footer className="border-t border-slate-200 bg-white pb-24 pt-8 sm:py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-slate-500 sm:flex-row sm:px-6">
           <p>
-            © {new Date().getFullYear()} Crédito Asesor · Asesoría Financiera Independiente.
+            © {new Date().getFullYear()} Asesor Bancario · Asesoría Financiera Independiente.
           </p>
           <div className="flex items-center gap-4">
             <Link href="/" className="font-semibold text-slate-700 hover:underline">

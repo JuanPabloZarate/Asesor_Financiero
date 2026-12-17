@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <rect width="120" height="120" rx="28" fill="#0F172A"/>
+  <rect x="3" y="3" width="114" height="114" rx="25" stroke="#1E293B" stroke-width="2"/>
+  <!-- Geometric A -->
+  <path d="M25 84L39 36L53 84" stroke="#F8FAFC" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M30 68H48" stroke="#E2E8F0" stroke-width="8" stroke-linecap="round"/>
+  <!-- Geometric B with emerald accent -->
+  <path d="M65 36V84" stroke="#10B981" stroke-width="10" stroke-linecap="round"/>
+  <path d="M65 36H79C85.6274 36 91 41.3726 91 48C91 54.6274 85.6274 60 79 60H65" stroke="#10B981" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M65 60H81C87.6274 60 93 65.3726 93 72C93 78.6274 87.6274 84 81 84H65" stroke="#34D399" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
