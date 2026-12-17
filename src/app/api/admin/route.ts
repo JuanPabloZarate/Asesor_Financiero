@@ -2,19 +2,26 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   addMessage,
   detectIsTestRecord,
+  getConversationBySessionId,
   getOrderByCode,
   getOrderById,
   getProcessRequestById,
+  getServiceRequestById,
+  getServiceRequestBySessionId,
   getSessionById,
   getStorageBackend,
+  listConversations,
   listInsights,
   listMessagesBySession,
   listOrders,
   listProcessRequests,
+  listServiceRequests,
   listSessions,
   purgeTestRecords,
+  updateConversationResolution,
   updateOrder,
   updateProcessRequest,
+  updateServiceRequest,
   updateSession,
   upsertInsight,
   upsertProcessRequest,
@@ -23,6 +30,7 @@ import { requireAdminSession } from '@/lib/adminAuth';
 import { analyzeSessionInsight } from '@/lib/chatEngine';
 import type {
   ChatNode,
+  ConversationResolutionStatus,
   OrderStatus,
   ProcessFunnelSummary,
   ProcessMetricsSummary,
@@ -38,12 +46,29 @@ interface AdminPatchBody {
   order_code?: string;
   requestId?: string;
   request_id?: string;
-  action?: 'approve' | 'reject' | 'confirm' | 'review' | 'purge_tests';
+  action?:
+    | 'approve'
+    | 'reject'
+    | 'confirm'
+    | 'review'
+    | 'purge_tests'
+    | 'update_conversation';
   status?: OrderStatus | ProcessRequestStatus;
   adminNotes?: string;
   admin_notes?: string;
   validatedBy?: string;
+  sessionId?: string;
+  conversationId?: string;
+  resolutionStatus?: ConversationResolutionStatus;
+  resolutionNotes?: string | null;
+  resolvedBy?: string | null;
 }
+
+const VALID_RESOLUTION_STATUSES: ConversationResolutionStatus[] = [
+  'pending',
+  'in_progress',
+  'resolved',
+];
 
 function mapOrderStatusToProcessStatus(status: OrderStatus): ProcessRequestStatus {
   if (status === 'approved') return 'confirmada';
@@ -64,12 +89,33 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const includeTests = searchParams.get('includeTests') === 'true';
+    const resolutionStatusParam = searchParams.get(
+      'resolutionStatus'
+    ) as ConversationResolutionStatus | null;
+    const resolutionFilter =
+      resolutionStatusParam &&
+      VALID_RESOLUTION_STATUSES.includes(resolutionStatusParam)
+        ? resolutionStatusParam
+        : undefined;
 
-    const [allOrders, allSessions, allInsights, storedRequests] = await Promise.all([
+    const [
+      allOrders,
+      allSessions,
+      allInsights,
+      storedRequests,
+      rawConversations,
+      allServiceRequests,
+    ] = await Promise.all([
       listOrders(100),
       listSessions(100),
       listInsights(100),
       listProcessRequests(200),
+      listConversations({
+        requiresAdvisorOnly: true,
+        resolutionStatus: resolutionFilter,
+        maxItems: 100,
+      }),
+      listServiceRequests(100),
     ]);
 
     const testSessionIds = new Set<string>();
@@ -373,6 +419,47 @@ export async function GET(request: NextRequest) {
         ? Math.round((approvedOrders.length / totalSessions) * 1000) / 10
         : 0;
 
+    const qualifiedConversations = rawConversations.filter((c) => {
+      if (c.requiresAdvisor !== true) return false;
+      if (includeTests) return true;
+      if (testSessionIds.has(c.sessionId)) return false;
+      return !detectIsTestRecord({
+        customer_name: c.contactInfo?.name,
+        customer_phone: c.contactInfo?.phone,
+        anonymous_id: c.anonymousId,
+      });
+    });
+
+    const serviceRequests = includeTests
+      ? allServiceRequests
+      : allServiceRequests.filter(
+          (r) =>
+            !r.isTest &&
+            (!r.session_id || !testSessionIds.has(r.session_id)) &&
+            !detectIsTestRecord({
+              isTest: r.isTest,
+              customer_name: r.customer_name,
+              customer_phone: r.customer_phone,
+              summary: r.summary,
+            })
+        );
+
+    const advisorQueueStats = {
+      totalQualified: qualifiedConversations.length,
+      pending: qualifiedConversations.filter(
+        (c) => c.resolutionStatus === 'pending'
+      ).length,
+      inProgress: qualifiedConversations.filter(
+        (c) => c.resolutionStatus === 'in_progress'
+      ).length,
+      resolved: qualifiedConversations.filter(
+        (c) => c.resolutionStatus === 'resolved'
+      ).length,
+      withLinkedRequest: qualifiedConversations.filter((c) =>
+        Boolean(c.requestId)
+      ).length,
+    };
+
     return NextResponse.json({
       ok: true,
       includeTests,
@@ -380,9 +467,12 @@ export async function GET(request: NextRequest) {
       orders,
       sessions,
       insights,
+      conversations: qualifiedConversations,
+      serviceRequests,
       requests: unifiedRequests,
       processMetrics,
       funnel,
+      advisorQueueStats,
       stats: {
         storageBackend: getStorageBackend(),
         totalSessions,
@@ -398,6 +488,7 @@ export async function GET(request: NextRequest) {
         topObjections,
         topIntents,
         utmBreakdown,
+        advisorQueueStats,
         ...processMetrics,
       },
     });
@@ -423,6 +514,78 @@ export async function PATCH(request: NextRequest) {
         ok: true,
         action: 'purge_tests',
         purged,
+      });
+    }
+
+    // Handle qualified AI conversation resolution updates
+    const targetSessionId = body.sessionId ?? body.conversationId;
+    if (
+      body.action === 'update_conversation' ||
+      (targetSessionId && body.resolutionStatus !== undefined)
+    ) {
+      if (!targetSessionId) {
+        return NextResponse.json(
+          { ok: false, error: 'Falta sessionId o conversationId.' },
+          { status: 400 }
+        );
+      }
+
+      if (
+        !body.resolutionStatus ||
+        !VALID_RESOLUTION_STATUSES.includes(body.resolutionStatus)
+      ) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              'Estado de resolución inválido. Usa "pending", "in_progress" o "resolved".',
+          },
+          { status: 400 }
+        );
+      }
+
+      const existingConv = await getConversationBySessionId(targetSessionId);
+      if (!existingConv || existingConv.requiresAdvisor !== true) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: 'Conversación calificada para asesoría no encontrada.',
+          },
+          { status: 404 }
+        );
+      }
+
+      const updatedConversation = await updateConversationResolution(
+        targetSessionId,
+        {
+          resolutionStatus: body.resolutionStatus,
+          resolutionNotes:
+            body.resolutionNotes !== undefined
+              ? body.resolutionNotes
+              : existingConv.resolutionNotes ?? null,
+          resolvedBy: body.resolvedBy ?? auth.session.sub ?? 'Admin Panel',
+        }
+      );
+
+      let updatedRequest = null;
+      const linkedRequest = existingConv.requestId
+        ? await getServiceRequestById(existingConv.requestId)
+        : await getServiceRequestBySessionId(targetSessionId);
+
+      if (linkedRequest) {
+        updatedRequest = await updateServiceRequest(linkedRequest.id, {
+          status: body.resolutionStatus,
+          advisor_notes:
+            body.resolutionNotes !== undefined
+              ? body.resolutionNotes
+              : linkedRequest.advisor_notes ?? null,
+        });
+      }
+
+      return NextResponse.json({
+        ok: true,
+        conversation: updatedConversation,
+        serviceRequest: updatedRequest,
       });
     }
 

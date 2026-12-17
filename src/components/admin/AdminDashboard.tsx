@@ -11,25 +11,36 @@ import {
   RefreshCw,
   ShieldCheck,
   SlidersHorizontal,
+  UserCheck,
 } from 'lucide-react';
 import AdminRequestsPanel from '@/components/admin/AdminRequestsPanel';
+import AdminConversationsPanel from '@/components/admin/AdminConversationsPanel';
 import AdminKnowledgeBasePanel from '@/components/admin/AdminKnowledgeBasePanel';
 import AdminVocPanel from '@/components/admin/AdminVocPanel';
 import AdminTreModule from '@/components/AdminTreModule';
 import type {
+  AIChatConversation,
   ChatSession,
   ProcessFunnelSummary,
   ProcessMetricsSummary,
   ProcessRequest,
   QROrder,
+  ServiceRequest,
 } from '@/types';
 
-type AdminTab = 'solicitudes' | 'conocimiento' | 'voz_cliente' | 'auditoria_tre';
+type AdminTab =
+  | 'solicitudes'
+  | 'asesorias_ia'
+  | 'conocimiento'
+  | 'voz_cliente'
+  | 'auditoria_tre';
 
 interface AdminOverviewData {
   orders: QROrder[];
   sessions: ChatSession[];
   requests: ProcessRequest[];
+  conversations: AIChatConversation[];
+  serviceRequests: ServiceRequest[];
   processMetrics: ProcessMetricsSummary;
   funnel: ProcessFunnelSummary | null;
   testCount: number;
@@ -67,6 +78,8 @@ export default function AdminDashboard() {
     orders: [],
     sessions: [],
     requests: [],
+    conversations: [],
+    serviceRequests: [],
     processMetrics: EMPTY_METRICS,
     funnel: null,
     testCount: 0,
@@ -113,6 +126,10 @@ export default function AdminDashboard() {
           orders: json.orders || [],
           sessions: json.sessions || [],
           requests: json.requests || [],
+          conversations: (json.conversations || []).filter(
+            (c: AIChatConversation) => c.requiresAdvisor === true
+          ),
+          serviceRequests: json.serviceRequests || [],
           processMetrics: json.processMetrics || EMPTY_METRICS,
           funnel: json.funnel || null,
           testCount: json.testCount ?? json.processMetrics?.testCount ?? 0,
@@ -138,7 +155,9 @@ export default function AdminDashboard() {
     if (
       authenticated &&
       !overviewLoaded &&
-      (activeTab === 'solicitudes' || activeTab === 'auditoria_tre')
+      (activeTab === 'solicitudes' ||
+        activeTab === 'asesorias_ia' ||
+        activeTab === 'auditoria_tre')
     ) {
       fetchOverview(includeTests);
     }
@@ -147,7 +166,11 @@ export default function AdminDashboard() {
   const handleToggleIncludeTests = () => {
     const next = !includeTests;
     setIncludeTests(next);
-    if (activeTab === 'solicitudes' || activeTab === 'auditoria_tre') {
+    if (
+      activeTab === 'solicitudes' ||
+      activeTab === 'asesorias_ia' ||
+      activeTab === 'auditoria_tre'
+    ) {
       fetchOverview(next);
     }
   };
@@ -363,6 +386,30 @@ export default function AdminDashboard() {
 
           <button
             type="button"
+            onClick={() => setActiveTab('asesorias_ia')}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-extrabold transition ${
+              activeTab === 'asesorias_ia'
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <UserCheck className="h-4 w-4" />
+            2. Asesorías Calificadas (IA)
+            {overview.conversations.filter(
+              (c) => c.resolutionStatus === 'pending'
+            ).length > 0 && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                {
+                  overview.conversations.filter(
+                    (c) => c.resolutionStatus === 'pending'
+                  ).length
+                }
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('conocimiento')}
             className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-xs font-extrabold transition ${
               activeTab === 'conocimiento'
@@ -371,7 +418,7 @@ export default function AdminDashboard() {
             }`}
           >
             <BookOpen className="h-4 w-4" />
-            2. Bases de Conocimiento
+            3. Bases de Conocimiento
           </button>
 
           <button
@@ -384,7 +431,7 @@ export default function AdminDashboard() {
             }`}
           >
             <MessageSquareHeart className="h-4 w-4" />
-            3. Voz del Cliente
+            4. Voz del Cliente
           </button>
 
           <button
@@ -421,6 +468,15 @@ export default function AdminDashboard() {
             loading={loadingData}
             onToggleIncludeTests={handleToggleIncludeTests}
             onPurgeTests={handlePurgeTests}
+            onRefresh={() => fetchOverview(includeTests)}
+          />
+        )}
+
+        {activeTab === 'asesorias_ia' && (
+          <AdminConversationsPanel
+            conversations={overview.conversations}
+            serviceRequests={overview.serviceRequests}
+            loading={loadingData}
             onRefresh={() => fetchOverview(includeTests)}
           />
         )}

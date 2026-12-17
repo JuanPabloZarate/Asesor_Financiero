@@ -6,20 +6,24 @@ import {
   createProcessRequest,
   createSession,
   generateSessionCode,
+  getConversationBySessionId,
   getLatestSessionByAnonymousId,
   getOrderBySessionId,
   getSessionByCode,
   getSessionById,
   listMessagesBySession,
   updateSession,
+  upsertConversationTurn,
   upsertInsight,
 } from '@/lib/db';
 import { calculateFreeDiagnostic } from '@/lib/diagnostic';
 import { analyzeSessionInsight, runChatTurn } from '@/lib/chatEngine';
 import { EXPRESS_PRODUCT, EXPRESS_PRODUCT_ID } from '@/data/knowledgeBase';
 import type {
+  AIChatTurn,
   ChatMessage,
   ChatSession,
+  ConversationContactInfo,
   DiagnosticInput,
   DiagnosticResult,
   SessionStatus,
@@ -154,14 +158,24 @@ export async function POST(request: NextRequest) {
     const quickReplyUsed = Boolean(
       body.quickReplyUsed ?? body.quick_reply_used ?? false
     );
+    const isInit = !userMessage && !optionClicked;
 
-    // If opening/resuming an existing session with no new message, return stored history
-    if (!userMessage && history.length > 0) {
+    // If opening/resuming an existing session with no new message, return stored history & conversation metadata
+    if (isInit && history.length > 0) {
+      const existingConversation = await getConversationBySessionId(session.id);
       return NextResponse.json({
         ok: true,
         session,
         messages: history,
         order: existingOrder,
+        conversation: existingConversation,
+        quickAnalysis: existingConversation?.quickAnalysisSummary ?? null,
+        summary: existingConversation?.quickAnalysisSummary ?? null,
+        requiresAdvisor: existingConversation?.requiresAdvisor ?? false,
+        allowWhatsAppRedirect: existingConversation?.allowWhatsAppRedirect ?? false,
+        recommendedService: existingConversation?.recommendedService ?? null,
+        qualificationReason: existingConversation?.qualificationReason ?? null,
+        blockedByGuardrail: false,
       });
     }
 
@@ -182,11 +196,12 @@ export async function POST(request: NextRequest) {
     const startMs = Date.now();
     const reply = await runChatTurn({
       session,
-      userMessage: userMessage || 'Hola, quiero revisar la cuota de mi crédito',
-      quickReplyUsed: userMessage ? quickReplyUsed : true,
+      userMessage,
+      quickReplyUsed: isInit ? true : quickReplyUsed,
       optionClicked,
       history,
       product: EXPRESS_PRODUCT,
+      isInit,
     });
     const latencyMs = Date.now() - startMs;
 
@@ -226,12 +241,79 @@ export async function POST(request: NextRequest) {
     const insightData = analyzeSessionInsight(updatedSession, updatedMessages);
     await upsertInsight(insightData);
 
+    // Persist every conversation turn to `chat_conversations` (Firestore / local fallback)
+    const turnsToPersist: Array<
+      Omit<AIChatTurn, 'id' | 'created_at'> & { id?: string; created_at?: string }
+    > = [];
+
+    if (savedUserMessage) {
+      turnsToPersist.push({
+        id: savedUserMessage.id,
+        role: 'user',
+        content: savedUserMessage.content,
+        created_at: savedUserMessage.created_at,
+        blockedByGuardrail: reply.blockedByGuardrail,
+        guardrailReason: reply.guardrailReason,
+      });
+    }
+
+    turnsToPersist.push({
+      id: savedAssistantMessage.id,
+      role: 'assistant',
+      content: savedAssistantMessage.content,
+      created_at: savedAssistantMessage.created_at,
+      blockedByGuardrail: reply.blockedByGuardrail,
+      guardrailReason: reply.guardrailReason,
+      quickAnalysis: reply.quickAnalysis,
+      recommendedService: reply.recommendedService,
+      requiresAdvisor: reply.requiresAdvisor,
+      allowWhatsAppRedirect: reply.allowWhatsAppRedirect,
+    });
+
+    const contactInfo: ConversationContactInfo | null =
+      updatedSession.customer_name ||
+      updatedSession.customer_phone ||
+      updatedSession.customer_city ||
+      updatedSession.diagnostic_context?.bankName
+        ? {
+            name: updatedSession.customer_name ?? null,
+            phone: updatedSession.customer_phone ?? null,
+            city: updatedSession.customer_city ?? null,
+            bankName: updatedSession.diagnostic_context?.bankName ?? null,
+          }
+        : null;
+
+    const conversation = await upsertConversationTurn({
+      sessionId: updatedSession.id,
+      anonymousId: updatedSession.anonymous_id,
+      turns: turnsToPersist,
+      requiresAdvisor: reply.requiresAdvisor,
+      qualificationReason: reply.qualificationReason,
+      serviceInterest: reply.recommendedService,
+      recommendedService: reply.recommendedService,
+      allowWhatsAppRedirect: reply.allowWhatsAppRedirect,
+      quickAnalysisSummary: reply.quickAnalysis,
+      guardrailBlocked: reply.blockedByGuardrail,
+      guardrailReason: reply.guardrailReason,
+      contactInfo,
+      orderCode: existingOrder?.order_code ?? null,
+    });
+
     return NextResponse.json({
       ok: true,
       session: updatedSession,
       reply,
       messages: updatedMessages,
       order: existingOrder,
+      conversation,
+      quickAnalysis: reply.quickAnalysis,
+      summary: reply.quickAnalysis,
+      requiresAdvisor: reply.requiresAdvisor,
+      allowWhatsAppRedirect: reply.allowWhatsAppRedirect,
+      recommendedService: reply.recommendedService,
+      qualificationReason: reply.qualificationReason,
+      blockedByGuardrail: reply.blockedByGuardrail,
+      guardrailReason: reply.guardrailReason,
     });
   } catch (error) {
     console.error('[api/chat] Error:', error);

@@ -4,6 +4,7 @@ import {
   addMessage,
   buildDedupKey,
   createOrder,
+  createServiceRequest,
   createSession,
   generateOrderCode,
   generateSessionCode,
@@ -11,22 +12,35 @@ import {
   getOrderByCode,
   getOrderById,
   getOrderBySessionId,
+  getServiceRequestByCode,
+  getServiceRequestById,
+  getServiceRequestBySessionId,
   getSessionById,
+  linkRequestToConversation,
   listMessagesBySession,
   updateOrder,
+  updateServiceRequest,
   updateSession,
   upsertInsight,
 } from '@/lib/db';
 import { analyzeSessionInsight } from '@/lib/chatEngine';
 import { EXPRESS_PRODUCT, EXPRESS_PRODUCT_ID } from '@/data/knowledgeBase';
-import type { ChatSession, OrderStatus } from '@/types';
+import type { ChatSession, OrderStatus, ServiceRequestStatus } from '@/types';
 
 interface CreateOrderBody {
+  requestType?: 'qr_order' | 'service_request';
+  type?: 'qr_order' | 'service_request';
+  redirectChannel?: 'whatsapp' | 'qr_order';
+  redirect_channel?: 'whatsapp' | 'qr_order';
   sessionId?: string;
   session_id?: string;
   anonymousId?: string;
   anonymous_id?: string;
   productSlug?: string;
+  serviceInterest?: string;
+  service_interest?: string;
+  serviceSlug?: string;
+  service_slug?: string;
   customerName?: string;
   customer_name?: string;
   customerPhone?: string;
@@ -37,6 +51,11 @@ interface CreateOrderBody {
   bank_name?: string;
   caseDescription?: string;
   case_description?: string;
+  summary?: string;
+  quickAnalysis?: string;
+  quick_analysis?: string;
+  whatsappUrl?: string;
+  whatsapp_url?: string;
   paymentPlanFileName?: string;
   payment_plan_file_name?: string;
   paymentPlanFileData?: string;
@@ -55,7 +74,13 @@ interface UpdateOrderBody {
   order_id?: string;
   orderCode?: string;
   order_code?: string;
-  status?: OrderStatus;
+  requestId?: string;
+  request_id?: string;
+  requestCode?: string;
+  request_code?: string;
+  status?: OrderStatus | ServiceRequestStatus;
+  advisorNotes?: string;
+  advisor_notes?: string;
   receiptNote?: string;
   receipt_note?: string;
   receiptUrl?: string;
@@ -65,9 +90,33 @@ interface UpdateOrderBody {
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
+    const requestId = searchParams.get('requestId') ?? searchParams.get('request_id');
+    const requestCode =
+      searchParams.get('requestCode') ?? searchParams.get('request_code');
+    const type = searchParams.get('type');
     const orderCode = searchParams.get('orderCode') ?? searchParams.get('order_code');
     const orderId = searchParams.get('orderId') ?? searchParams.get('order_id');
     const sessionId = searchParams.get('sessionId') ?? searchParams.get('session_id');
+
+    if (requestId || requestCode || (type === 'service_request' && sessionId)) {
+      let serviceRequest = null;
+      if (requestId) {
+        serviceRequest = await getServiceRequestById(requestId);
+      } else if (requestCode) {
+        serviceRequest = await getServiceRequestByCode(requestCode);
+      } else if (sessionId) {
+        serviceRequest = await getServiceRequestBySessionId(sessionId);
+      }
+
+      if (!serviceRequest) {
+        return NextResponse.json(
+          { ok: false, error: 'Solicitud de servicio no encontrada.' },
+          { status: 404 }
+        );
+      }
+
+      return NextResponse.json({ ok: true, request: serviceRequest });
+    }
 
     let order = null;
     if (orderId) {
@@ -78,7 +127,7 @@ export async function GET(request: NextRequest) {
       order = await getOrderBySessionId(sessionId);
     } else {
       return NextResponse.json(
-        { ok: false, error: 'Se requiere orderCode, orderId o sessionId.' },
+        { ok: false, error: 'Se requiere orderCode, orderId, requestId o sessionId.' },
         { status: 400 }
       );
     }
@@ -117,6 +166,91 @@ export async function POST(request: NextRequest) {
     const bankName = (body.bankName ?? body.bank_name ?? '').trim() || null;
     const caseDescription =
       (body.caseDescription ?? body.case_description ?? '').trim() || null;
+    const requestedSessionId = body.sessionId ?? body.session_id;
+    const anonymousId =
+      body.anonymousId ?? body.anonymous_id ?? `anon_${crypto.randomUUID()}`;
+
+    const isServiceRequest =
+      body.requestType === 'service_request' ||
+      body.type === 'service_request' ||
+      (body.redirectChannel ?? body.redirect_channel) === 'whatsapp';
+
+    if (isServiceRequest) {
+      if (!customerName || !customerPhone) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              'Nombre y WhatsApp son obligatorios para registrar tu solicitud antes de derivar.',
+          },
+          { status: 400 }
+        );
+      }
+
+      const serviceInterest = (
+        body.serviceInterest ??
+        body.service_interest ??
+        body.serviceSlug ??
+        body.service_slug ??
+        body.productSlug ??
+        'Asesoría Financiera Especializada'
+      ).trim();
+
+      const serviceSlug =
+        (body.serviceSlug ?? body.service_slug ?? body.productSlug ?? '').trim() ||
+        null;
+
+      const summary = (
+        body.summary ??
+        caseDescription ??
+        'Solicitud de asesoría especializada derivada desde el chat.'
+      ).trim();
+
+      const quickAnalysis =
+        (body.quickAnalysis ?? body.quick_analysis ?? '').trim() || null;
+      const whatsappUrl =
+        (body.whatsappUrl ?? body.whatsapp_url ?? '').trim() || null;
+
+      const serviceRequest = await createServiceRequest({
+        session_id: requestedSessionId ?? null,
+        anonymous_id: anonymousId,
+        customer_name: customerName,
+        customer_phone: customerPhone,
+        customer_city: customerCity,
+        bank_name: bankName,
+        service_interest: serviceInterest,
+        service_slug: serviceSlug,
+        summary,
+        quick_analysis: quickAnalysis,
+        redirect_channel: 'whatsapp',
+        whatsapp_url: whatsappUrl,
+        status: 'pending',
+        advisor_notes: null,
+        isTest: isTestFlag,
+      });
+
+      let conversation = null;
+      if (requestedSessionId) {
+        conversation = await linkRequestToConversation(requestedSessionId, {
+          requestId: serviceRequest.id,
+          serviceInterest,
+          contactInfo: {
+            name: customerName,
+            phone: customerPhone,
+            city: customerCity,
+            bankName,
+          },
+          requiresAdvisor: true,
+          qualificationReason: `Solicitud especializada registrada (${serviceRequest.request_code}): ${serviceInterest}`,
+        });
+      }
+
+      return NextResponse.json(
+        { ok: true, request: serviceRequest, conversation },
+        { status: 201 }
+      );
+    }
+
     const paymentPlanFileName =
       (body.paymentPlanFileName ?? body.payment_plan_file_name ?? '').trim() || null;
     const rawFileData = (
@@ -141,10 +275,6 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-
-    const requestedSessionId = body.sessionId ?? body.session_id;
-    const anonymousId =
-      body.anonymousId ?? body.anonymous_id ?? `anon_${crypto.randomUUID()}`;
 
     let session: ChatSession | null = null;
     if (requestedSessionId) {
@@ -215,6 +345,22 @@ export async function POST(request: NextRequest) {
       ]),
     });
 
+    if (requestedSessionId) {
+      await linkRequestToConversation(requestedSessionId, {
+        requestId: order.id,
+        orderCode: order.order_code,
+        serviceInterest: EXPRESS_PRODUCT.name,
+        contactInfo: {
+          name: customerName,
+          phone: customerPhone,
+          city: customerCity,
+          bankName,
+        },
+        requiresAdvisor: true,
+        qualificationReason: `Orden QR generada (${order.order_code})`,
+      });
+    }
+
     await addMessage({
       session_id: session.id,
       role: 'assistant',
@@ -245,6 +391,35 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const body = (await request.json()) as UpdateOrderBody;
+    const requestId = body.requestId ?? body.request_id;
+    const requestCode = body.requestCode ?? body.request_code;
+
+    if (requestId || requestCode) {
+      const existingReq = requestId
+        ? await getServiceRequestById(requestId)
+        : await getServiceRequestByCode(requestCode!);
+
+      if (!existingReq) {
+        return NextResponse.json(
+          { ok: false, error: 'Solicitud de servicio no encontrada.' },
+          { status: 404 }
+        );
+      }
+
+      const nextReqStatus =
+        (body.status as ServiceRequestStatus | undefined) ?? existingReq.status;
+      const advisorNotes =
+        body.advisorNotes ?? body.advisor_notes ?? existingReq.advisor_notes ?? null;
+
+      const updatedRequest =
+        (await updateServiceRequest(existingReq.id, {
+          status: nextReqStatus,
+          advisor_notes: advisorNotes,
+        })) ?? existingReq;
+
+      return NextResponse.json({ ok: true, request: updatedRequest });
+    }
+
     const orderId = body.orderId ?? body.order_id;
     const orderCode = body.orderCode ?? body.order_code;
 
@@ -262,7 +437,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const nextStatus: OrderStatus = body.status ?? 'awaiting_validation';
+    const nextStatus: OrderStatus = (body.status as OrderStatus) ?? 'awaiting_validation';
     const receiptNote = body.receiptNote ?? body.receipt_note ?? order.receipt_note ?? null;
     const receiptUrl = body.receiptUrl ?? body.receipt_url ?? order.receipt_url ?? null;
 
