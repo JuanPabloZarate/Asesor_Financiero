@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import {
   addMessage,
+  createProcessRequest,
   createSession,
   generateSessionCode,
   getLatestSessionByAnonymousId,
@@ -57,6 +58,18 @@ export async function POST(request: NextRequest) {
         );
       }
       const diagnostic = calculateFreeDiagnostic(body.diagnosticInput);
+      try {
+        await createProcessRequest({
+          source: 'diagnostico',
+          type: 'tester_rapido',
+          status: 'pendiente',
+          session_id: body.sessionId ?? body.session_id ?? null,
+          bank_name: body.diagnosticInput.bankName ?? null,
+          summary: `Tester rápido (${body.diagnosticInput.creditType ?? 'crédito'}): cuota Bs. ${body.diagnosticInput.currentInstallmentBs}, ahorro est. Bs. ${diagnostic.estimatedMonthlySavingsMinBs}-${diagnostic.estimatedMonthlySavingsMaxBs}/mes (${diagnostic.viabilityLabel})`,
+        });
+      } catch (trackErr) {
+        console.warn('[api/chat diagnostic] Could not record process request:', trackErr);
+      }
       return NextResponse.json({ ok: true, diagnostic });
     }
 

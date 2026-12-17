@@ -258,3 +258,114 @@ export interface TreAuditResult {
   whatsappSummary: string;
   expressReportBlock: string;
 }
+
+// ============================================================================
+// Admin Servicio: Solicitudes del Proceso, Bases de Conocimiento y Voz del Cliente
+// ============================================================================
+
+export type ProcessRequestType =
+  | 'tester_rapido'
+  | 'analisis_express'
+  | 'asesoria_completa'
+  | 'consulta_chat';
+
+export type ProcessRequestStatus =
+  | 'pendiente'
+  | 'en_revision'
+  | 'confirmada'
+  | 'rechazada';
+
+export type ProcessRequestSource =
+  | 'qr_order'
+  | 'diagnostico'
+  | 'chat_session'
+  | 'manual';
+
+export interface ProcessRequest {
+  id: string;
+  source: ProcessRequestSource;
+  type: ProcessRequestType;
+  status: ProcessRequestStatus;
+  order_id?: string | null;
+  order_code?: string | null;
+  session_id?: string | null;
+  session_code?: string | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_city?: string | null;
+  bank_name?: string | null;
+  amount_bs?: number | null;
+  summary: string;
+  admin_notes?: string | null;
+  confirmed_by?: string | null;
+  confirmed_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProcessMetricsSummary {
+  arrivedCount: number;
+  testerRequestsCount: number;
+  analysisRequestsCount: number;
+  pendingConfirmationCount: number;
+  confirmedCount: number;
+  rejectedCount: number;
+}
+
+export type KnowledgeBaseStatus =
+  | 'activo'
+  | 'en_revision'
+  | 'borrador'
+  | 'desactualizado';
+
+export type KnowledgeBaseCategory =
+  | 'producto'
+  | 'normativa_asfi'
+  | 'objeciones'
+  | 'playbook'
+  | 'respuestas_rapidas'
+  | 'faq'
+  | 'bancos';
+
+export interface KnowledgeBaseItem {
+  id: string;
+  slug: string;
+  title: string;
+  category: KnowledgeBaseCategory;
+  summary: string;
+  content: string;
+  status: KnowledgeBaseStatus;
+  tags: string[];
+  notes?: string | null;
+  source: string;
+  updated_by?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type VocStatus = 'nuevo' | 'en_revision' | 'atendido' | 'archivado';
+
+export type VocSource = 'chat' | 'diagnostico' | 'orden_qr' | 'manual';
+
+export type VocSentiment = 'positivo' | 'neutral' | 'frustrado';
+
+export interface VocEntry {
+  id: string;
+  source: VocSource;
+  session_id?: string | null;
+  order_id?: string | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  bank_name?: string | null;
+  message: string;
+  topic: string;
+  sentiment: VocSentiment;
+  status: VocStatus;
+  tags: string[];
+  admin_notes?: string | null;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+

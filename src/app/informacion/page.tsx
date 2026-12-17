@@ -38,12 +38,6 @@ export default function InformacionPage() {
 
           <div className="flex items-center gap-2.5 sm:gap-3">
             <Link
-              href="/admin"
-              className="hidden rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100 sm:inline-flex"
-            >
-              Panel Admin
-            </Link>
-            <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 sm:text-sm"
             >
@@ -405,9 +399,6 @@ export default function InformacionPage() {
           <div className="flex items-center gap-4">
             <Link href="/" className="font-semibold text-slate-700 hover:underline">
               Ir al simulador
-            </Link>
-            <Link href="/admin" className="font-semibold text-slate-700 hover:underline">
-              Panel Admin &amp; Validación QR
             </Link>
           </div>
         </div>

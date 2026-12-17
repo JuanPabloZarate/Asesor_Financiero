@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { EXPRESS_PRODUCT } from '@/data/knowledgeBase';
+import { requireAdminSession } from '@/lib/adminAuth';
 import { parseTreCsv, runTreAudit } from '@/lib/treAudit';
 import { readTreStore, saveTreAudit, upsertTreEntries } from '@/lib/treStore';
 import type { TreAuditInput, TreEntry } from '@/types';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = requireAdminSession(request);
+  if ('response' in auth) return auth.response;
+
   try {
     const store = readTreStore();
     return NextResponse.json({
@@ -22,6 +26,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = requireAdminSession(req);
+  if ('response' in auth) return auth.response;
+
   try {
     const body = await req.json();
     const action = body?.action as string | undefined;
