@@ -323,16 +323,26 @@ export default function ExpressRequestModal({
 
     setIsSubmitting(true);
     try {
-      const anonId =
-        typeof window !== 'undefined'
-          ? window.localStorage.getItem('ca_anon_id') ||
-            `anon_${Date.now()}`
-          : `anon_${Date.now()}`;
+      let anonId = `anon_${Date.now()}`;
+      let storedSessionId: string | null = null;
+      if (typeof window !== 'undefined') {
+        const existingAnon =
+          window.localStorage.getItem('cuotaclara_anon_id') ||
+          window.localStorage.getItem('ca_anon_id');
+        if (existingAnon) {
+          anonId = existingAnon;
+        } else {
+          anonId = `anon_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
+        }
+        window.localStorage.setItem('cuotaclara_anon_id', anonId);
+        storedSessionId = window.localStorage.getItem('cuotaclara_session_id');
+      }
 
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          sessionId: storedSessionId || undefined,
           anonymousId: anonId,
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
@@ -355,6 +365,10 @@ export default function ExpressRequestModal({
         );
         setIsSubmitting(false);
         return;
+      }
+
+      if (data.session?.id && typeof window !== 'undefined') {
+        window.localStorage.setItem('cuotaclara_session_id', data.session.id);
       }
 
       setCreatedOrder(data.order as QROrder);
