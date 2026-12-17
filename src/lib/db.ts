@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -136,6 +137,62 @@ export function getStorageBackend(): 'firestore' | 'local' {
   return isFirebaseConfigured && getFirestoreClient() ? 'firestore' : 'local';
 }
 
+const TEST_TEXT_REGEX = /\b(prueba|pruebas|test|testing|demo|qa|dummy|sandbox)\b/i;
+const TEST_PHONE_REGEX = /(000000|123456|999999|70000000|111111)/;
+
+export function detectIsTestRecord(fields: {
+  isTest?: boolean | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  anonymous_id?: string | null;
+  utm_source?: string | null;
+  utm_campaign?: string | null;
+  summary?: string | null;
+  message?: string | null;
+  case_description?: string | null;
+  receipt_note?: string | null;
+  tags?: string[] | null;
+}): boolean {
+  if (fields.isTest === true) return true;
+  if (fields.isTest === false) return false;
+
+  const phone = (fields.customer_phone ?? '').replace(/\s+/g, '');
+  if (phone && TEST_PHONE_REGEX.test(phone)) return true;
+
+  const textCandidates = [
+    fields.customer_name,
+    fields.anonymous_id,
+    fields.utm_source,
+    fields.utm_campaign,
+    fields.summary,
+    fields.message,
+    fields.case_description,
+    fields.receipt_note,
+    ...(fields.tags ?? []),
+  ];
+
+  for (const candidate of textCandidates) {
+    if (candidate && TEST_TEXT_REGEX.test(candidate)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function buildDedupKey(parts: Array<string | number | null | undefined>): string {
+  const normalized = parts
+    .map((p) => String(p ?? '').trim().toLowerCase())
+    .join('|');
+  return crypto.createHash('sha256').update(normalized, 'utf8').digest('hex').slice(0, 24);
+}
+
+function isWithinDedupWindow(createdAtIso: string, windowMs: number): boolean {
+  const ts = Date.parse(createdAtIso);
+  if (Number.isNaN(ts)) return false;
+  return Date.now() - ts <= windowMs;
+}
+
 // ============================================================================
 // Sessions (chat_sessions)
 // ============================================================================
@@ -144,8 +201,17 @@ export async function createSession(
   input: Omit<ChatSession, 'id' | 'created_at' | 'updated_at'> & { id?: string }
 ): Promise<ChatSession> {
   const now = new Date().toISOString();
+  const isTest = detectIsTestRecord({
+    isTest: input.isTest,
+    customer_name: input.customer_name,
+    customer_phone: input.customer_phone,
+    anonymous_id: input.anonymous_id,
+    utm_source: input.utm_source,
+    utm_campaign: input.utm_campaign,
+  });
   const session: ChatSession = {
     ...input,
+    isTest,
     id: input.id ?? generateId(),
     created_at: now,
     updated_at: now,
@@ -325,16 +391,47 @@ export async function listMessagesBySession(
 export async function createOrder(
   input: Omit<QROrder, 'id' | 'created_at' | 'updated_at'> & { id?: string }
 ): Promise<QROrder> {
-  const now = new Date().toISOString();
-  const order: QROrder = {
-    ...input,
-    id: input.id ?? generateId(),
-    created_at: now,
-    updated_at: now,
-  };
+  const dedupKey =
+    input.dedupKey ??
+    buildDedupKey([
+      input.customer_phone ?? input.session_id,
+      input.bank_name ?? '',
+      input.amount_bs,
+    ]);
 
+  const isTest = detectIsTestRecord({
+    isTest: input.isTest,
+    customer_name: input.customer_name,
+    customer_phone: input.customer_phone,
+    case_description: input.case_description,
+    receipt_note: input.receipt_note,
+  });
+
+  const DEDUP_WINDOW_MS = 15 * 60 * 1000;
   const firestore = getFirestoreClient();
   if (firestore) {
+    const q = query(
+      collection(firestore, 'qr_orders'),
+      where('dedupKey', '==', dedupKey),
+      firestoreLimit(5)
+    );
+    const snap = await getDocs(q);
+    const existing = snap.docs
+      .map((d) => d.data() as QROrder)
+      .find((o) => isWithinDedupWindow(o.created_at, DEDUP_WINDOW_MS));
+    if (existing) {
+      return existing;
+    }
+
+    const now = new Date().toISOString();
+    const order: QROrder = {
+      ...input,
+      isTest,
+      dedupKey,
+      id: input.id ?? generateId(),
+      created_at: now,
+      updated_at: now,
+    };
     await setDoc(
       doc(firestore, 'qr_orders', order.id),
       stripUndefined(order as unknown as Record<string, unknown>)
@@ -343,6 +440,23 @@ export async function createOrder(
   }
 
   const store = readLocalStore();
+  const existingLocal = Object.values(store.orders).find(
+    (o) =>
+      o.dedupKey === dedupKey && isWithinDedupWindow(o.created_at, DEDUP_WINDOW_MS)
+  );
+  if (existingLocal) {
+    return existingLocal;
+  }
+
+  const now = new Date().toISOString();
+  const order: QROrder = {
+    ...input,
+    isTest,
+    dedupKey,
+    id: input.id ?? generateId(),
+    created_at: now,
+    updated_at: now,
+  };
   store.orders[order.id] = order;
   writeLocalStore(store);
   return order;
@@ -539,16 +653,47 @@ export async function listRecentMessages(maxItems = 200): Promise<ChatMessage[]>
 export async function createProcessRequest(
   input: Omit<ProcessRequest, 'id' | 'created_at' | 'updated_at'> & { id?: string }
 ): Promise<ProcessRequest> {
-  const now = new Date().toISOString();
-  const item: ProcessRequest = {
-    ...input,
-    id: input.id ?? generateId(),
-    created_at: now,
-    updated_at: now,
-  };
+  const dedupKey =
+    input.dedupKey ??
+    buildDedupKey([
+      input.session_id ?? input.customer_phone ?? 'anon',
+      input.type,
+      input.bank_name ?? '',
+      input.summary.slice(0, 80),
+    ]);
 
+  const isTest = detectIsTestRecord({
+    isTest: input.isTest,
+    customer_name: input.customer_name,
+    customer_phone: input.customer_phone,
+    summary: input.summary,
+  });
+
+  const DEDUP_WINDOW_MS = 15 * 60 * 1000;
   const firestore = getFirestoreClient();
   if (firestore) {
+    const q = query(
+      collection(firestore, 'process_requests'),
+      where('dedupKey', '==', dedupKey),
+      firestoreLimit(5)
+    );
+    const snap = await getDocs(q);
+    const existing = snap.docs
+      .map((d) => d.data() as ProcessRequest)
+      .find((r) => isWithinDedupWindow(r.created_at, DEDUP_WINDOW_MS));
+    if (existing) {
+      return existing;
+    }
+
+    const now = new Date().toISOString();
+    const item: ProcessRequest = {
+      ...input,
+      isTest,
+      dedupKey,
+      id: input.id ?? generateId(),
+      created_at: now,
+      updated_at: now,
+    };
     await setDoc(
       doc(firestore, 'process_requests', item.id),
       stripUndefined(item as unknown as Record<string, unknown>)
@@ -557,6 +702,23 @@ export async function createProcessRequest(
   }
 
   const store = readLocalStore();
+  const existingLocal = Object.values(store.processRequests).find(
+    (r) =>
+      r.dedupKey === dedupKey && isWithinDedupWindow(r.created_at, DEDUP_WINDOW_MS)
+  );
+  if (existingLocal) {
+    return existingLocal;
+  }
+
+  const now = new Date().toISOString();
+  const item: ProcessRequest = {
+    ...input,
+    isTest,
+    dedupKey,
+    id: input.id ?? generateId(),
+    created_at: now,
+    updated_at: now,
+  };
   store.processRequests[item.id] = item;
   writeLocalStore(store);
   return item;
@@ -979,15 +1141,56 @@ export async function upsertVocEntry(
   }
 ): Promise<VocEntry> {
   const now = new Date().toISOString();
+  const dedupKey =
+    input.dedupKey ??
+    buildDedupKey([
+      input.source,
+      input.session_id ?? input.order_id ?? input.customer_phone ?? 'anon',
+      input.message.slice(0, 100),
+    ]);
+  const isTest = detectIsTestRecord({
+    isTest: input.isTest,
+    customer_name: input.customer_name,
+    customer_phone: input.customer_phone,
+    message: input.message,
+    tags: input.tags,
+  });
+
   const existing = await getVocEntryById(input.id);
+  const DEDUP_WINDOW_MS = 15 * 60 * 1000;
+
+  const firestore = getFirestoreClient();
+  if (!existing) {
+    if (firestore) {
+      const q = query(
+        collection(firestore, 'voc_entries'),
+        where('dedupKey', '==', dedupKey),
+        firestoreLimit(5)
+      );
+      const snap = await getDocs(q);
+      const dup = snap.docs
+        .map((d) => d.data() as VocEntry)
+        .find((v) => isWithinDedupWindow(v.created_at, DEDUP_WINDOW_MS));
+      if (dup) return dup;
+    } else {
+      const store = readLocalStore();
+      const dup = Object.values(store.vocEntries).find(
+        (v) =>
+          v.dedupKey === dedupKey && isWithinDedupWindow(v.created_at, DEDUP_WINDOW_MS)
+      );
+      if (dup) return dup;
+    }
+  }
+
   const entry: VocEntry = {
     ...(existing ?? {}),
     ...input,
+    isTest: existing?.isTest ?? isTest,
+    dedupKey: existing?.dedupKey ?? dedupKey,
     created_at: existing?.created_at ?? input.created_at ?? now,
     updated_at: now,
   };
 
-  const firestore = getFirestoreClient();
   if (firestore) {
     await setDoc(
       doc(firestore, 'voc_entries', entry.id),
@@ -1050,4 +1253,250 @@ export async function listVocEntries(maxItems = 200): Promise<VocEntry[]> {
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
     .slice(0, maxItems);
 }
+
+// ============================================================================
+// Purge Test Records (preserves knowledge_base_items)
+// ============================================================================
+
+export interface PurgeTestResult {
+  purgedSessions: number;
+  purgedMessages: number;
+  purgedInsights: number;
+  purgedOrders: number;
+  purgedProcessRequests: number;
+  purgedVocEntries: number;
+  totalPurged: number;
+}
+
+export async function purgeTestRecords(): Promise<PurgeTestResult> {
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    const [sessionsSnap, ordersSnap, reqsSnap, vocSnap] = await Promise.all([
+      getDocs(collection(firestore, 'chat_sessions')),
+      getDocs(collection(firestore, 'qr_orders')),
+      getDocs(collection(firestore, 'process_requests')),
+      getDocs(collection(firestore, 'voc_entries')),
+    ]);
+
+    const testSessionIds = new Set<string>();
+    const deletes: Promise<void>[] = [];
+    let purgedSessions = 0;
+    let purgedMessages = 0;
+    let purgedInsights = 0;
+    let purgedOrders = 0;
+    let purgedProcessRequests = 0;
+    let purgedVocEntries = 0;
+
+    for (const d of sessionsSnap.docs) {
+      const s = d.data() as ChatSession;
+      if (
+        detectIsTestRecord({
+          isTest: s.isTest,
+          customer_name: s.customer_name,
+          customer_phone: s.customer_phone,
+          anonymous_id: s.anonymous_id,
+          utm_source: s.utm_source,
+          utm_campaign: s.utm_campaign,
+        })
+      ) {
+        testSessionIds.add(s.id);
+        deletes.push(deleteDoc(d.ref));
+        purgedSessions += 1;
+      }
+    }
+
+    for (const d of ordersSnap.docs) {
+      const o = d.data() as QROrder;
+      if (
+        testSessionIds.has(o.session_id) ||
+        detectIsTestRecord({
+          isTest: o.isTest,
+          customer_name: o.customer_name,
+          customer_phone: o.customer_phone,
+          case_description: o.case_description,
+          receipt_note: o.receipt_note,
+        })
+      ) {
+        deletes.push(deleteDoc(d.ref));
+        purgedOrders += 1;
+      }
+    }
+
+    for (const d of reqsSnap.docs) {
+      const r = d.data() as ProcessRequest;
+      if (
+        (r.session_id && testSessionIds.has(r.session_id)) ||
+        detectIsTestRecord({
+          isTest: r.isTest,
+          customer_name: r.customer_name,
+          customer_phone: r.customer_phone,
+          summary: r.summary,
+        })
+      ) {
+        deletes.push(deleteDoc(d.ref));
+        purgedProcessRequests += 1;
+      }
+    }
+
+    for (const d of vocSnap.docs) {
+      const v = d.data() as VocEntry;
+      if (
+        (v.session_id && testSessionIds.has(v.session_id)) ||
+        detectIsTestRecord({
+          isTest: v.isTest,
+          customer_name: v.customer_name,
+          customer_phone: v.customer_phone,
+          message: v.message,
+          tags: v.tags,
+        })
+      ) {
+        deletes.push(deleteDoc(d.ref));
+        purgedVocEntries += 1;
+      }
+    }
+
+    if (testSessionIds.size > 0) {
+      const [msgsSnap, insightsSnap] = await Promise.all([
+        getDocs(collection(firestore, 'chat_messages')),
+        getDocs(collection(firestore, 'chat_insights')),
+      ]);
+      for (const d of msgsSnap.docs) {
+        const m = d.data() as ChatMessage;
+        if (testSessionIds.has(m.session_id)) {
+          deletes.push(deleteDoc(d.ref));
+          purgedMessages += 1;
+        }
+      }
+      for (const d of insightsSnap.docs) {
+        const ins = d.data() as ChatInsight;
+        if (testSessionIds.has(ins.session_id)) {
+          deletes.push(deleteDoc(d.ref));
+          purgedInsights += 1;
+        }
+      }
+    }
+
+    await Promise.all(deletes);
+    return {
+      purgedSessions,
+      purgedMessages,
+      purgedInsights,
+      purgedOrders,
+      purgedProcessRequests,
+      purgedVocEntries,
+      totalPurged:
+        purgedSessions +
+        purgedMessages +
+        purgedInsights +
+        purgedOrders +
+        purgedProcessRequests +
+        purgedVocEntries,
+    };
+  }
+
+  const store = readLocalStore();
+  const testSessionIds = new Set<string>();
+  let purgedSessions = 0;
+  let purgedMessages = 0;
+  let purgedInsights = 0;
+  let purgedOrders = 0;
+  let purgedProcessRequests = 0;
+  let purgedVocEntries = 0;
+
+  for (const [id, s] of Object.entries(store.sessions)) {
+    if (
+      detectIsTestRecord({
+        isTest: s.isTest,
+        customer_name: s.customer_name,
+        customer_phone: s.customer_phone,
+        anonymous_id: s.anonymous_id,
+        utm_source: s.utm_source,
+        utm_campaign: s.utm_campaign,
+      })
+    ) {
+      testSessionIds.add(s.id);
+      delete store.sessions[id];
+      purgedSessions += 1;
+    }
+  }
+
+  for (const [id, m] of Object.entries(store.messages)) {
+    if (testSessionIds.has(m.session_id)) {
+      delete store.messages[id];
+      purgedMessages += 1;
+    }
+  }
+
+  for (const [id, ins] of Object.entries(store.insights)) {
+    if (testSessionIds.has(ins.session_id)) {
+      delete store.insights[id];
+      purgedInsights += 1;
+    }
+  }
+
+  for (const [id, o] of Object.entries(store.orders)) {
+    if (
+      testSessionIds.has(o.session_id) ||
+      detectIsTestRecord({
+        isTest: o.isTest,
+        customer_name: o.customer_name,
+        customer_phone: o.customer_phone,
+        case_description: o.case_description,
+        receipt_note: o.receipt_note,
+      })
+    ) {
+      delete store.orders[id];
+      purgedOrders += 1;
+    }
+  }
+
+  for (const [id, r] of Object.entries(store.processRequests)) {
+    if (
+      (r.session_id && testSessionIds.has(r.session_id)) ||
+      detectIsTestRecord({
+        isTest: r.isTest,
+        customer_name: r.customer_name,
+        customer_phone: r.customer_phone,
+        summary: r.summary,
+      })
+    ) {
+      delete store.processRequests[id];
+      purgedProcessRequests += 1;
+    }
+  }
+
+  for (const [id, v] of Object.entries(store.vocEntries)) {
+    if (
+      (v.session_id && testSessionIds.has(v.session_id)) ||
+      detectIsTestRecord({
+        isTest: v.isTest,
+        customer_name: v.customer_name,
+        customer_phone: v.customer_phone,
+        message: v.message,
+        tags: v.tags,
+      })
+    ) {
+      delete store.vocEntries[id];
+      purgedVocEntries += 1;
+    }
+  }
+
+  writeLocalStore(store);
+  return {
+    purgedSessions,
+    purgedMessages,
+    purgedInsights,
+    purgedOrders,
+    purgedProcessRequests,
+    purgedVocEntries,
+    totalPurged:
+      purgedSessions +
+      purgedMessages +
+      purgedInsights +
+      purgedOrders +
+      purgedProcessRequests +
+      purgedVocEntries,
+  };
+}
+
 

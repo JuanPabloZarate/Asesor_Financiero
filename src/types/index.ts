@@ -112,6 +112,8 @@ export interface ChatSession {
   status: SessionStatus;
   drop_off_node?: ChatNode | null;
   diagnostic_context?: (DiagnosticInput & Partial<DiagnosticResult>) | null;
+  isTest?: boolean;
+  dedupKey?: string | null;
   created_at: string;
   updated_at: string;
   closed_at?: string | null;
@@ -173,6 +175,8 @@ export interface QROrder {
   status: OrderStatus;
   validated_by?: string | null;
   validated_at?: string | null;
+  isTest?: boolean;
+  dedupKey?: string | null;
   created_at: string;
   updated_at?: string;
 }
@@ -299,8 +303,29 @@ export interface ProcessRequest {
   admin_notes?: string | null;
   confirmed_by?: string | null;
   confirmed_at?: string | null;
+  isTest?: boolean;
+  dedupKey?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface ProcessFunnelStep {
+  key: 'arrived' | 'tester' | 'analysis' | 'confirmed';
+  label: string;
+  count: number;
+  conversionFromStartPct: number;
+  conversionFromPrevPct: number;
+}
+
+export interface ProcessFunnelSummary {
+  arrivedCount: number;
+  testerRequestsCount: number;
+  analysisRequestsCount: number;
+  confirmedCount: number;
+  testerRatePct: number;
+  analysisRatePct: number;
+  confirmedRatePct: number;
+  steps: ProcessFunnelStep[];
 }
 
 export interface ProcessMetricsSummary {
@@ -310,6 +335,7 @@ export interface ProcessMetricsSummary {
   pendingConfirmationCount: number;
   confirmedCount: number;
   rejectedCount: number;
+  testCount?: number;
 }
 
 export type KnowledgeBaseStatus =
@@ -365,7 +391,10 @@ export interface VocEntry {
   admin_notes?: string | null;
   reviewed_by?: string | null;
   reviewed_at?: string | null;
+  isTest?: boolean;
+  dedupKey?: string | null;
   created_at: string;
   updated_at: string;
 }
+
 

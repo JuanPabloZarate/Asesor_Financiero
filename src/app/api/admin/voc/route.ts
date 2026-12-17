@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminSession } from '@/lib/adminAuth';
 import {
+  detectIsTestRecord,
   generateId,
   listInsights,
   listOrders,
@@ -201,9 +202,20 @@ async function buildAggregatedVocEntries(): Promise<VocEntry[]> {
     combined.set(id, stored);
   }
 
-  return Array.from(combined.values()).sort((a, b) =>
-    b.updated_at.localeCompare(a.updated_at)
-  );
+  return Array.from(combined.values())
+    .map((entry) => ({
+      ...entry,
+      isTest:
+        entry.isTest === true ||
+        detectIsTestRecord({
+          isTest: entry.isTest,
+          customer_name: entry.customer_name,
+          customer_phone: entry.customer_phone,
+          message: entry.message,
+          tags: entry.tags,
+        }),
+    }))
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 }
 
 export async function GET(request: NextRequest) {
@@ -211,9 +223,15 @@ export async function GET(request: NextRequest) {
   if ('response' in auth) return auth.response;
 
   try {
-    const allEntries = await buildAggregatedVocEntries();
+    const rawEntries = await buildAggregatedVocEntries();
 
     const { searchParams } = new URL(request.url);
+    const includeTests = searchParams.get('includeTests') === 'true';
+    const testCount = rawEntries.filter((e) => e.isTest).length;
+    const allEntries = includeTests
+      ? rawEntries
+      : rawEntries.filter((e) => !e.isTest);
+
     const statusFilter = searchParams.get('status') as VocStatus | null;
     const sentimentFilter = searchParams.get('sentiment') as VocSentiment | null;
     const sourceFilter = searchParams.get('source') as VocSource | null;
@@ -262,6 +280,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      includeTests,
+      testCount,
       entries,
       stats: {
         total: allEntries.length,

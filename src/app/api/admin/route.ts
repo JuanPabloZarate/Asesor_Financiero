@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   addMessage,
+  detectIsTestRecord,
   getOrderByCode,
   getOrderById,
   getProcessRequestById,
@@ -11,6 +12,7 @@ import {
   listOrders,
   listProcessRequests,
   listSessions,
+  purgeTestRecords,
   updateOrder,
   updateProcessRequest,
   updateSession,
@@ -22,6 +24,7 @@ import { analyzeSessionInsight } from '@/lib/chatEngine';
 import type {
   ChatNode,
   OrderStatus,
+  ProcessFunnelSummary,
   ProcessMetricsSummary,
   ProcessRequest,
   ProcessRequestStatus,
@@ -35,7 +38,7 @@ interface AdminPatchBody {
   order_code?: string;
   requestId?: string;
   request_id?: string;
-  action?: 'approve' | 'reject' | 'confirm' | 'review';
+  action?: 'approve' | 'reject' | 'confirm' | 'review' | 'purge_tests';
   status?: OrderStatus | ProcessRequestStatus;
   adminNotes?: string;
   admin_notes?: string;
@@ -49,32 +52,65 @@ function mapOrderStatusToProcessStatus(status: OrderStatus): ProcessRequestStatu
   return 'pendiente';
 }
 
+function pct(part: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.round((part / total) * 1000) / 10;
+}
+
 export async function GET(request: NextRequest) {
   const auth = requireAdminSession(request);
   if ('response' in auth) return auth.response;
 
   try {
-    const [orders, sessions, insights, storedRequests] = await Promise.all([
+    const { searchParams } = new URL(request.url);
+    const includeTests = searchParams.get('includeTests') === 'true';
+
+    const [allOrders, allSessions, allInsights, storedRequests] = await Promise.all([
       listOrders(100),
       listSessions(100),
       listInsights(100),
       listProcessRequests(200),
     ]);
 
+    const testSessionIds = new Set<string>();
+    for (const s of allSessions) {
+      if (
+        detectIsTestRecord({
+          isTest: s.isTest,
+          customer_name: s.customer_name,
+          customer_phone: s.customer_phone,
+          anonymous_id: s.anonymous_id,
+          utm_source: s.utm_source,
+          utm_campaign: s.utm_campaign,
+        })
+      ) {
+        testSessionIds.add(s.id);
+      }
+    }
+
     const storedMap = new Map<string, ProcessRequest>(
       storedRequests.map((r) => [r.id, r])
     );
 
-    const unifiedRequests: ProcessRequest[] = [];
+    const allUnifiedRequests: ProcessRequest[] = [];
     const seenSessionIdsForOrders = new Set<string>();
 
-    for (const order of orders) {
+    for (const order of allOrders) {
       seenSessionIdsForOrders.add(order.session_id);
       const reqId = `order_${order.id}`;
       const override = storedMap.get(reqId);
       const mappedStatus = mapOrderStatusToProcessStatus(order.status);
+      const isTest =
+        testSessionIds.has(order.session_id) ||
+        detectIsTestRecord({
+          isTest: order.isTest,
+          customer_name: order.customer_name,
+          customer_phone: order.customer_phone,
+          case_description: order.case_description,
+          receipt_note: order.receipt_note,
+        });
 
-      unifiedRequests.push({
+      allUnifiedRequests.push({
         id: reqId,
         source: 'qr_order',
         type: (Number(order.amount_bs) || 0) >= 200 ? 'asesoria_completa' : 'analisis_express',
@@ -93,6 +129,8 @@ export async function GET(request: NextRequest) {
         admin_notes: override?.admin_notes ?? order.receipt_note ?? null,
         confirmed_by: order.validated_by ?? override?.confirmed_by ?? null,
         confirmed_at: order.validated_at ?? override?.confirmed_at ?? null,
+        isTest,
+        dedupKey: order.dedupKey ?? null,
         created_at: order.created_at,
         updated_at: order.updated_at ?? order.created_at,
       });
@@ -104,16 +142,25 @@ export async function GET(request: NextRequest) {
       if (req.session_id) {
         seenSessionIdsForTester.add(req.session_id);
       }
-      unifiedRequests.push(req);
+      const isTest =
+        (req.session_id ? testSessionIds.has(req.session_id) : false) ||
+        detectIsTestRecord({
+          isTest: req.isTest,
+          customer_name: req.customer_name,
+          customer_phone: req.customer_phone,
+          summary: req.summary,
+        });
+      allUnifiedRequests.push({ ...req, isTest });
     }
 
-    for (const session of sessions) {
+    for (const session of allSessions) {
       if (session.diagnostic_context && !seenSessionIdsForTester.has(session.id)) {
         const reqId = `session_${session.id}`;
         const override = storedMap.get(reqId);
         if (override) continue;
         const diag = session.diagnostic_context;
-        unifiedRequests.push({
+        const isTest = testSessionIds.has(session.id);
+        allUnifiedRequests.push({
           id: reqId,
           source: 'chat_session',
           type: 'tester_rapido',
@@ -129,13 +176,42 @@ export async function GET(request: NextRequest) {
           admin_notes: null,
           confirmed_by: null,
           confirmed_at: null,
+          isTest,
           created_at: session.created_at,
           updated_at: session.updated_at,
         });
       }
     }
 
-    unifiedRequests.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    allUnifiedRequests.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+
+    const testCount = allUnifiedRequests.filter((r) => r.isTest).length;
+    const unifiedRequests = includeTests
+      ? allUnifiedRequests
+      : allUnifiedRequests.filter((r) => !r.isTest);
+
+    const sessions = includeTests
+      ? allSessions
+      : allSessions.filter((s) => !testSessionIds.has(s.id));
+
+    const orders = includeTests
+      ? allOrders
+      : allOrders.filter(
+          (o) =>
+            !testSessionIds.has(o.session_id) &&
+            !detectIsTestRecord({
+              isTest: o.isTest,
+              customer_name: o.customer_name,
+              customer_phone: o.customer_phone,
+              case_description: o.case_description,
+              receipt_note: o.receipt_note,
+            })
+        );
+
+    const visibleSessionIds = new Set(sessions.map((s) => s.id));
+    const insights = includeTests
+      ? allInsights
+      : allInsights.filter((ins) => visibleSessionIds.has(ins.session_id));
 
     const standaloneArrivals = unifiedRequests.filter(
       (r) => r.source === 'diagnostico' && !r.session_id
@@ -164,6 +240,53 @@ export async function GET(request: NextRequest) {
       pendingConfirmationCount,
       confirmedCount,
       rejectedCount,
+      testCount,
+    };
+
+    const funnel: ProcessFunnelSummary = {
+      arrivedCount,
+      testerRequestsCount,
+      analysisRequestsCount,
+      confirmedCount,
+      testerRatePct: pct(testerRequestsCount, arrivedCount),
+      analysisRatePct: pct(analysisRequestsCount, arrivedCount),
+      confirmedRatePct: pct(confirmedCount, arrivedCount),
+      steps: [
+        {
+          key: 'arrived',
+          label: 'Llegaron (Visitas / Sesiones)',
+          count: arrivedCount,
+          conversionFromStartPct: arrivedCount > 0 ? 100 : 0,
+          conversionFromPrevPct: arrivedCount > 0 ? 100 : 0,
+        },
+        {
+          key: 'tester',
+          label: 'Solicitaron Tester Rápido',
+          count: testerRequestsCount,
+          conversionFromStartPct: pct(testerRequestsCount, arrivedCount),
+          conversionFromPrevPct: pct(testerRequestsCount, arrivedCount),
+        },
+        {
+          key: 'analysis',
+          label: 'Solicitaron Análisis (QR)',
+          count: analysisRequestsCount,
+          conversionFromStartPct: pct(analysisRequestsCount, arrivedCount),
+          conversionFromPrevPct: pct(
+            analysisRequestsCount,
+            testerRequestsCount || arrivedCount
+          ),
+        },
+        {
+          key: 'confirmed',
+          label: 'Solicitudes Confirmadas',
+          count: confirmedCount,
+          conversionFromStartPct: pct(confirmedCount, arrivedCount),
+          conversionFromPrevPct: pct(
+            confirmedCount,
+            analysisRequestsCount || arrivedCount
+          ),
+        },
+      ],
     };
 
     const approvedOrders = orders.filter((o) => o.status === 'approved');
@@ -252,11 +375,14 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      includeTests,
+      testCount,
       orders,
       sessions,
       insights,
       requests: unifiedRequests,
       processMetrics,
+      funnel,
       stats: {
         storageBackend: getStorageBackend(),
         totalSessions,
@@ -290,6 +416,16 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const body = (await request.json()) as AdminPatchBody;
+
+    if (body.action === 'purge_tests') {
+      const purged = await purgeTestRecords();
+      return NextResponse.json({
+        ok: true,
+        action: 'purge_tests',
+        purged,
+      });
+    }
+
     const rawRequestId = body.requestId ?? body.request_id;
     const orderId =
       body.orderId ??
@@ -319,7 +455,7 @@ export async function PATCH(request: NextRequest) {
         return NextResponse.json(
           {
             ok: false,
-            error: 'Acción inválida. Usa action: "approve" | "confirm" | "reject" | "review".',
+            error: 'Acción inválida. Usa action: "approve" | "confirm" | "reject" | "review" | "purge_tests".',
           },
           { status: 400 }
         );
@@ -372,6 +508,7 @@ export async function PATCH(request: NextRequest) {
           admin_notes: adminNotes,
           confirmed_by: body.validatedBy ?? auth.session.sub,
           confirmed_at: now,
+          isTest: order.isTest,
           created_at: order.created_at,
         });
       }
@@ -501,6 +638,7 @@ export async function PATCH(request: NextRequest) {
         admin_notes: adminNotes ?? null,
         confirmed_by: targetStatus === 'confirmada' ? auth.session.sub : null,
         confirmed_at: targetStatus === 'confirmada' ? now : null,
+        isTest: session.isTest,
         created_at: session.created_at,
       });
 
@@ -515,6 +653,35 @@ export async function PATCH(request: NextRequest) {
     console.error('[api/admin PATCH] Error:', error);
     return NextResponse.json(
       { ok: false, error: 'Error al procesar actualización de solicitud.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const auth = requireAdminSession(request);
+  if ('response' in auth) return auth.response;
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const scope = searchParams.get('scope') ?? 'tests';
+    if (scope !== 'tests') {
+      return NextResponse.json(
+        { ok: false, error: 'Scope inválido. Usa scope=tests.' },
+        { status: 400 }
+      );
+    }
+
+    const purged = await purgeTestRecords();
+    return NextResponse.json({
+      ok: true,
+      scope: 'tests',
+      purged,
+    });
+  } catch (error) {
+    console.error('[api/admin DELETE] Error:', error);
+    return NextResponse.json(
+      { ok: false, error: 'Error al limpiar registros de prueba.' },
       { status: 500 }
     );
   }

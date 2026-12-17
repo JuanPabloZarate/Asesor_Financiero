@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import {
   addMessage,
+  buildDedupKey,
   createOrder,
   createSession,
   generateOrderCode,
@@ -44,6 +45,7 @@ interface CreateOrderBody {
   receiptNote?: string;
   receipt_note?: string;
   diagnosticContext?: ChatSession['diagnostic_context'];
+  isTest?: boolean;
 }
 
 const MAX_PAYMENT_PLAN_DATA_BYTES = 300 * 1024;
@@ -101,6 +103,13 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as CreateOrderBody;
+    const { searchParams } = new URL(request.url);
+    const isTestFlag =
+      body.isTest === true ||
+      searchParams.get('test') === '1' ||
+      searchParams.get('isTest') === 'true'
+        ? true
+        : undefined;
 
     const customerName = (body.customerName ?? body.customer_name ?? '').trim();
     const customerPhone = (body.customerPhone ?? body.customer_phone ?? '').trim();
@@ -163,6 +172,7 @@ export async function POST(request: NextRequest) {
             : 'qr_sent',
         drop_off_node: initialStatus === 'awaiting_validation' ? 5 : 4,
         diagnostic_context: diagnosticContext,
+        isTest: isTestFlag,
       });
     } else {
       session =
@@ -197,6 +207,12 @@ export async function POST(request: NextRequest) {
       receipt_note: receiptNote,
       validation_mode: 'manual',
       status: initialStatus,
+      isTest: isTestFlag,
+      dedupKey: buildDedupKey([
+        customerPhone,
+        bankName ?? '',
+        EXPRESS_PRODUCT.price_bs,
+      ]),
     });
 
     await addMessage({

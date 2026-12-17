@@ -69,7 +69,15 @@ const SOURCE_LABELS: Record<VocSource, string> = {
   manual: 'Registro Manual',
 };
 
-export default function AdminVocPanel() {
+interface AdminVocPanelProps {
+  refreshKey?: number;
+  includeTests?: boolean;
+}
+
+export default function AdminVocPanel({
+  refreshKey = 0,
+  includeTests = false,
+}: AdminVocPanelProps) {
   const [entries, setEntries] = useState<VocEntry[]>([]);
   const [stats, setStats] = useState<VocStats>({
     total: 0,
@@ -107,6 +115,7 @@ export default function AdminVocPanel() {
     setError(null);
     try {
       const params = new URLSearchParams();
+      params.set('includeTests', includeTests ? 'true' : 'false');
       if (statusFilter !== 'all') params.set('status', statusFilter);
       if (sentimentFilter !== 'all') params.set('sentiment', sentimentFilter);
       if (sourceFilter !== 'all') params.set('source', sourceFilter);
@@ -131,11 +140,11 @@ export default function AdminVocPanel() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, sentimentFilter, sourceFilter, searchQuery]);
+  }, [includeTests, statusFilter, sentimentFilter, sourceFilter, searchQuery]);
 
   useEffect(() => {
     fetchVoc();
-  }, [fetchVoc]);
+  }, [fetchVoc, refreshKey]);
 
   const handleUpdateEntry = async (
     id: string,

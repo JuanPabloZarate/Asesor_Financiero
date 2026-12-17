@@ -55,7 +55,15 @@ const CATEGORY_LABELS: Record<KnowledgeBaseCategory, string> = {
   bancos: 'Bancos y Entidades',
 };
 
-export default function AdminKnowledgeBasePanel() {
+interface AdminKnowledgeBasePanelProps {
+  refreshKey?: number;
+}
+
+const PAGE_SIZE = 10;
+
+export default function AdminKnowledgeBasePanel({
+  refreshKey = 0,
+}: AdminKnowledgeBasePanelProps) {
   const [items, setItems] = useState<KnowledgeBaseItem[]>([]);
   const [stats, setStats] = useState<KbStats>({
     total: 0,
@@ -69,6 +77,7 @@ export default function AdminKnowledgeBasePanel() {
   const [statusFilter, setStatusFilter] = useState<'all' | KnowledgeBaseStatus>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | KnowledgeBaseCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingItem, setEditingItem] = useState<KnowledgeBaseItem | null>(null);
@@ -114,7 +123,14 @@ export default function AdminKnowledgeBasePanel() {
 
   useEffect(() => {
     fetchKb();
-  }, [fetchKb]);
+  }, [fetchKb, refreshKey]);
+
+  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = items.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
 
   const openCreateModal = () => {
     setEditingItem(null);
@@ -263,7 +279,10 @@ export default function AdminKnowledgeBasePanel() {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Buscar título, contenido o tag..."
                 className="w-52 rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
               />
@@ -271,9 +290,10 @@ export default function AdminKnowledgeBasePanel() {
 
             <select
               value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value as 'all' | KnowledgeBaseStatus)
-              }
+              onChange={(e) => {
+                setStatusFilter(e.target.value as 'all' | KnowledgeBaseStatus);
+                setPage(1);
+              }}
               className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none"
             >
               <option value="all">Todos los estados</option>
@@ -285,9 +305,10 @@ export default function AdminKnowledgeBasePanel() {
 
             <select
               value={categoryFilter}
-              onChange={(e) =>
-                setCategoryFilter(e.target.value as 'all' | KnowledgeBaseCategory)
-              }
+              onChange={(e) => {
+                setCategoryFilter(e.target.value as 'all' | KnowledgeBaseCategory);
+                setPage(1);
+              }}
               className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none"
             >
               <option value="all">Todas las categorías</option>
@@ -472,7 +493,7 @@ export default function AdminKnowledgeBasePanel() {
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {items.map((item) => {
+            {paginatedItems.map((item) => {
               const statusBadge = STATUS_META[item.status];
               return (
                 <div
@@ -561,6 +582,41 @@ export default function AdminKnowledgeBasePanel() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {items.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/70 px-5 py-3 text-xs text-slate-600">
+            <span>
+              Mostrando{' '}
+              <strong className="text-slate-900">
+                {(safePage - 1) * PAGE_SIZE + 1}–
+                {Math.min(safePage * PAGE_SIZE, items.length)}
+              </strong>{' '}
+              de <strong className="text-slate-900">{items.length}</strong>{' '}
+              entradas
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                Anterior
+              </button>
+              <span className="font-semibold text-slate-700">
+                Página {safePage} de {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                Siguiente
+              </button>
+            </div>
           </div>
         )}
       </section>

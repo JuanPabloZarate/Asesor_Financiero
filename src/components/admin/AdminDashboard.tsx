@@ -18,6 +18,7 @@ import AdminVocPanel from '@/components/admin/AdminVocPanel';
 import AdminTreModule from '@/components/AdminTreModule';
 import type {
   ChatSession,
+  ProcessFunnelSummary,
   ProcessMetricsSummary,
   ProcessRequest,
   QROrder,
@@ -30,6 +31,8 @@ interface AdminOverviewData {
   sessions: ChatSession[];
   requests: ProcessRequest[];
   processMetrics: ProcessMetricsSummary;
+  funnel: ProcessFunnelSummary | null;
+  testCount: number;
   storageBackend?: string;
 }
 
@@ -40,6 +43,7 @@ const EMPTY_METRICS: ProcessMetricsSummary = {
   pendingConfirmationCount: 0,
   confirmedCount: 0,
   rejectedCount: 0,
+  testCount: 0,
 };
 
 export default function AdminDashboard() {
@@ -53,13 +57,19 @@ export default function AdminDashboard() {
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('solicitudes');
+  const [includeTests, setIncludeTests] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
+  const [overviewLoaded, setOverviewLoaded] = useState(false);
+  const [kbRefreshKey, setKbRefreshKey] = useState(0);
+  const [vocRefreshKey, setVocRefreshKey] = useState(0);
   const [dataError, setDataError] = useState<string | null>(null);
   const [overview, setOverview] = useState<AdminOverviewData>({
     orders: [],
     sessions: [],
     requests: [],
     processMetrics: EMPTY_METRICS,
+    funnel: null,
+    testCount: 0,
   });
 
   const checkSession = useCallback(async () => {
@@ -82,44 +92,85 @@ export default function AdminDashboard() {
     }
   }, []);
 
-  const fetchOverview = useCallback(async () => {
-    setLoadingData(true);
-    setDataError(null);
-    try {
-      const res = await fetch('/api/admin', { cache: 'no-store' });
-      if (res.status === 401) {
-        setAuthenticated(false);
-        return;
+  const fetchOverview = useCallback(
+    async (testsFlag = includeTests) => {
+      setLoadingData(true);
+      setDataError(null);
+      try {
+        const res = await fetch(
+          `/api/admin?includeTests=${testsFlag ? 'true' : 'false'}`,
+          { cache: 'no-store' }
+        );
+        if (res.status === 401) {
+          setAuthenticated(false);
+          return;
+        }
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error || 'Error al cargar métricas y solicitudes.');
+        }
+        setOverview({
+          orders: json.orders || [],
+          sessions: json.sessions || [],
+          requests: json.requests || [],
+          processMetrics: json.processMetrics || EMPTY_METRICS,
+          funnel: json.funnel || null,
+          testCount: json.testCount ?? json.processMetrics?.testCount ?? 0,
+          storageBackend: json.stats?.storageBackend,
+        });
+        setOverviewLoaded(true);
+      } catch (err) {
+        setDataError(
+          err instanceof Error ? err.message : 'No se pudo conectar con /api/admin'
+        );
+      } finally {
+        setLoadingData(false);
       }
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        throw new Error(json.error || 'Error al cargar métricas y solicitudes.');
-      }
-      setOverview({
-        orders: json.orders || [],
-        sessions: json.sessions || [],
-        requests: json.requests || [],
-        processMetrics: json.processMetrics || EMPTY_METRICS,
-        storageBackend: json.stats?.storageBackend,
-      });
-    } catch (err) {
-      setDataError(
-        err instanceof Error ? err.message : 'No se pudo conectar con /api/admin'
-      );
-    } finally {
-      setLoadingData(false);
-    }
-  }, []);
+    },
+    [includeTests]
+  );
 
   useEffect(() => {
     checkSession();
   }, [checkSession]);
 
   useEffect(() => {
-    if (authenticated) {
-      fetchOverview();
+    if (
+      authenticated &&
+      !overviewLoaded &&
+      (activeTab === 'solicitudes' || activeTab === 'auditoria_tre')
+    ) {
+      fetchOverview(includeTests);
     }
-  }, [authenticated, fetchOverview]);
+  }, [authenticated, activeTab, overviewLoaded, includeTests, fetchOverview]);
+
+  const handleToggleIncludeTests = () => {
+    const next = !includeTests;
+    setIncludeTests(next);
+    if (activeTab === 'solicitudes' || activeTab === 'auditoria_tre') {
+      fetchOverview(next);
+    }
+  };
+
+  const handlePurgeTests = async (): Promise<number> => {
+    const res = await fetch('/api/admin?scope=tests', { method: 'DELETE' });
+    const json = await res.json();
+    if (!res.ok || !json.ok) {
+      throw new Error(json.error || 'No se pudieron limpiar los datos de prueba.');
+    }
+    await fetchOverview(includeTests);
+    return json.purged?.totalPurged ?? 0;
+  };
+
+  const handleRefreshActiveTab = () => {
+    if (activeTab === 'conocimiento') {
+      setKbRefreshKey((k) => k + 1);
+    } else if (activeTab === 'voz_cliente') {
+      setVocRefreshKey((k) => k + 1);
+    } else {
+      fetchOverview(includeTests);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,6 +202,7 @@ export default function AdminDashboard() {
       await fetch('/api/admin/auth', { method: 'DELETE' });
     } finally {
       setAuthenticated(false);
+      setOverviewLoaded(false);
       setAdminUser('');
       setUsername('');
       setPassword('');
@@ -274,7 +326,7 @@ export default function AdminDashboard() {
             </span>
             <button
               type="button"
-              onClick={fetchOverview}
+              onClick={handleRefreshActiveTab}
               disabled={loadingData}
               className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-60"
             >
@@ -361,16 +413,25 @@ export default function AdminDashboard() {
           <AdminRequestsPanel
             requests={overview.requests}
             metrics={overview.processMetrics}
+            funnel={overview.funnel}
             orders={overview.orders}
             sessions={overview.sessions}
+            includeTests={includeTests}
+            testCount={overview.testCount}
             loading={loadingData}
-            onRefresh={fetchOverview}
+            onToggleIncludeTests={handleToggleIncludeTests}
+            onPurgeTests={handlePurgeTests}
+            onRefresh={() => fetchOverview(includeTests)}
           />
         )}
 
-        {activeTab === 'conocimiento' && <AdminKnowledgeBasePanel />}
+        {activeTab === 'conocimiento' && (
+          <AdminKnowledgeBasePanel refreshKey={kbRefreshKey} />
+        )}
 
-        {activeTab === 'voz_cliente' && <AdminVocPanel />}
+        {activeTab === 'voz_cliente' && (
+          <AdminVocPanel refreshKey={vocRefreshKey} includeTests={includeTests} />
+        )}
 
         {activeTab === 'auditoria_tre' && (
           <AdminTreModule orders={overview.orders} />

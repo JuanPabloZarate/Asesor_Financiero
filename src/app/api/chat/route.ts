@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import {
   addMessage,
+  buildDedupKey,
   createProcessRequest,
   createSession,
   generateSessionCode,
@@ -43,11 +44,19 @@ interface ChatRequestBody {
   utm_source?: string | null;
   utm_campaign?: string | null;
   utm_content?: string | null;
+  isTest?: boolean;
 }
 
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as ChatRequestBody;
+    const { searchParams } = new URL(request.url);
+    const isTestFlag =
+      body.isTest === true ||
+      searchParams.get('test') === '1' ||
+      searchParams.get('isTest') === 'true'
+        ? true
+        : undefined;
 
     // 1. Free Diagnostic calculation endpoint
     if (body.action === 'diagnostic') {
@@ -59,12 +68,22 @@ export async function POST(request: NextRequest) {
       }
       const diagnostic = calculateFreeDiagnostic(body.diagnosticInput);
       try {
+        const sid = body.sessionId ?? body.session_id ?? null;
+        const aid = body.anonymousId ?? body.anonymous_id ?? null;
         await createProcessRequest({
           source: 'diagnostico',
           type: 'tester_rapido',
           status: 'pendiente',
-          session_id: body.sessionId ?? body.session_id ?? null,
+          session_id: sid,
           bank_name: body.diagnosticInput.bankName ?? null,
+          isTest: isTestFlag,
+          dedupKey: buildDedupKey([
+            sid ?? aid ?? 'anon',
+            'tester_rapido',
+            body.diagnosticInput.creditType ?? '',
+            body.diagnosticInput.currentInstallmentBs,
+            body.diagnosticInput.bankName ?? '',
+          ]),
           summary: `Tester rápido (${body.diagnosticInput.creditType ?? 'crédito'}): cuota Bs. ${body.diagnosticInput.currentInstallmentBs}, ahorro est. Bs. ${diagnostic.estimatedMonthlySavingsMinBs}-${diagnostic.estimatedMonthlySavingsMaxBs}/mes (${diagnostic.viabilityLabel})`,
         });
       } catch (trackErr) {
@@ -106,6 +125,7 @@ export async function POST(request: NextRequest) {
         status: 'exploring',
         drop_off_node: 1,
         diagnostic_context: diagnosticContext,
+        isTest: isTestFlag,
       });
     } else {
       const patch: Partial<ChatSession> = {};
