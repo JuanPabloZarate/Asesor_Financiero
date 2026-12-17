@@ -15,10 +15,15 @@ import {
 } from 'firebase/firestore';
 import { getFirestoreClient, isFirebaseConfigured } from '@/lib/firebase';
 import type {
+  AIChatConversation,
+  AIChatTurn,
   ChatInsight,
   ChatMessage,
   ChatSession,
+  ConversationContactInfo,
+  ConversationResolutionStatus,
   QROrder,
+  ServiceRequest,
 } from '@/types';
 
 interface LocalStoreData {
@@ -26,6 +31,8 @@ interface LocalStoreData {
   messages: Record<string, ChatMessage>;
   orders: Record<string, QROrder>;
   insights: Record<string, ChatInsight>;
+  conversations: Record<string, AIChatConversation>;
+  serviceRequests: Record<string, ServiceRequest>;
 }
 
 const DATA_DIR = path.join(process.cwd(), '.data');
@@ -41,6 +48,8 @@ function createEmptyStore(): LocalStoreData {
     messages: {},
     orders: {},
     insights: {},
+    conversations: {},
+    serviceRequests: {},
   };
 }
 
@@ -58,6 +67,8 @@ function readLocalStore(): LocalStoreData {
         messages: parsed.messages ?? {},
         orders: parsed.orders ?? {},
         insights: parsed.insights ?? {},
+        conversations: parsed.conversations ?? {},
+        serviceRequests: parsed.serviceRequests ?? {},
       };
       globalForStore.__mvpLocalStore = store;
       return store;
@@ -84,11 +95,21 @@ function writeLocalStore(store: LocalStoreData): void {
   }
 }
 
+function cleanValue(val: unknown): unknown {
+  if (Array.isArray(val)) {
+    return val.filter((v) => v !== undefined).map(cleanValue);
+  }
+  if (val !== null && typeof val === 'object') {
+    return stripUndefined(val as Record<string, unknown>);
+  }
+  return val;
+}
+
 function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
   const cleaned: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(obj)) {
     if (value !== undefined) {
-      cleaned[key] = value;
+      cleaned[key] = cleanValue(value);
     }
   }
   return cleaned;
@@ -110,6 +131,11 @@ export function generateSessionCode(): string {
 export function generateOrderCode(): string {
   const num = Math.floor(1000 + Math.random() * 9000);
   return `ORD-${num}`;
+}
+
+export function generateRequestCode(): string {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `REQ-${num}`;
 }
 
 export function getStorageBackend(): 'firestore' | 'local' {
@@ -493,3 +519,406 @@ export async function listInsights(maxItems = 100): Promise<ChatInsight[]> {
     .sort((a, b) => b.analyzed_at.localeCompare(a.analyzed_at))
     .slice(0, maxItems);
 }
+
+// ============================================================================
+// AI Chat Conversations (chat_conversations)
+// ============================================================================
+
+export interface UpsertConversationTurnInput {
+  sessionId: string;
+  anonymousId?: string | null;
+  turns: Array<
+    Omit<AIChatTurn, 'id' | 'created_at'> & { id?: string; created_at?: string }
+  >;
+  requiresAdvisor?: boolean;
+  qualificationReason?: string | null;
+  serviceInterest?: string | null;
+  recommendedService?: string | null;
+  allowWhatsAppRedirect?: boolean;
+  quickAnalysisSummary?: string | null;
+  guardrailBlocked?: boolean;
+  guardrailReason?: string | null;
+  contactInfo?: ConversationContactInfo | null;
+  requestId?: string | null;
+  orderCode?: string | null;
+}
+
+export async function getConversationBySessionId(
+  sessionId: string
+): Promise<AIChatConversation | null> {
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    const snap = await getDoc(doc(firestore, 'chat_conversations', sessionId));
+    return snap.exists() ? (snap.data() as AIChatConversation) : null;
+  }
+
+  const store = readLocalStore();
+  return store.conversations[sessionId] ?? null;
+}
+
+export async function upsertConversationTurn(
+  input: UpsertConversationTurnInput
+): Promise<AIChatConversation> {
+  const now = new Date().toISOString();
+  const existing = await getConversationBySessionId(input.sessionId);
+
+  const normalizedTurns: AIChatTurn[] = input.turns.map((turn) => ({
+    ...turn,
+    id: turn.id ?? generateId(),
+    created_at: turn.created_at ?? now,
+  }));
+
+  const messages = [...(existing?.messages ?? []), ...normalizedTurns];
+  const lastMessageAt =
+    normalizedTurns[normalizedTurns.length - 1]?.created_at ??
+    existing?.last_message_at ??
+    now;
+
+  const mergedContactInfo: ConversationContactInfo | null =
+    input.contactInfo || existing?.contactInfo
+      ? {
+          ...(existing?.contactInfo ?? {}),
+          ...(input.contactInfo ?? {}),
+        }
+      : null;
+
+  const conversation: AIChatConversation = {
+    id: input.sessionId,
+    sessionId: input.sessionId,
+    anonymousId: input.anonymousId ?? existing?.anonymousId ?? null,
+    messages,
+    messageCount: messages.length,
+    guardrailBlockedCount:
+      (existing?.guardrailBlockedCount ?? 0) + (input.guardrailBlocked ? 1 : 0),
+    lastGuardrailReason: input.guardrailBlocked
+      ? (input.guardrailReason ?? existing?.lastGuardrailReason ?? null)
+      : (existing?.lastGuardrailReason ?? null),
+    requiresAdvisor:
+      Boolean(existing?.requiresAdvisor) || Boolean(input.requiresAdvisor),
+    qualificationReason:
+      input.qualificationReason ?? existing?.qualificationReason ?? null,
+    serviceInterest:
+      input.serviceInterest ?? existing?.serviceInterest ?? null,
+    recommendedService:
+      input.recommendedService ?? existing?.recommendedService ?? null,
+    allowWhatsAppRedirect:
+      Boolean(existing?.allowWhatsAppRedirect) ||
+      Boolean(input.allowWhatsAppRedirect),
+    quickAnalysisSummary:
+      input.quickAnalysisSummary ?? existing?.quickAnalysisSummary ?? null,
+    resolutionStatus: existing?.resolutionStatus ?? 'pending',
+    resolutionNotes: existing?.resolutionNotes ?? null,
+    resolvedBy: existing?.resolvedBy ?? null,
+    resolvedAt: existing?.resolvedAt ?? null,
+    contactInfo: mergedContactInfo,
+    requestId: input.requestId ?? existing?.requestId ?? null,
+    orderCode: input.orderCode ?? existing?.orderCode ?? null,
+    created_at: existing?.created_at ?? now,
+    updated_at: now,
+    last_message_at: lastMessageAt,
+  };
+
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    await setDoc(
+      doc(firestore, 'chat_conversations', conversation.id),
+      stripUndefined(conversation as unknown as Record<string, unknown>)
+    );
+    return conversation;
+  }
+
+  const store = readLocalStore();
+  store.conversations[conversation.id] = conversation;
+  writeLocalStore(store);
+  return conversation;
+}
+
+export async function updateConversationResolution(
+  sessionId: string,
+  patch: {
+    resolutionStatus: ConversationResolutionStatus;
+    resolutionNotes?: string | null;
+    resolvedBy?: string | null;
+  }
+): Promise<AIChatConversation | null> {
+  const now = new Date().toISOString();
+  const resolvedAt = patch.resolutionStatus === 'resolved' ? now : null;
+
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    const ref = doc(firestore, 'chat_conversations', sessionId);
+    const existing = await getDoc(ref);
+    if (!existing.exists()) return null;
+    const payload = stripUndefined({
+      resolutionStatus: patch.resolutionStatus,
+      resolutionNotes:
+        patch.resolutionNotes !== undefined
+          ? patch.resolutionNotes
+          : (existing.data() as AIChatConversation).resolutionNotes ?? null,
+      resolvedBy:
+        patch.resolvedBy !== undefined
+          ? patch.resolvedBy
+          : (existing.data() as AIChatConversation).resolvedBy ?? null,
+      resolvedAt,
+      updated_at: now,
+    } as Record<string, unknown>);
+    await updateDoc(ref, payload);
+    return {
+      ...(existing.data() as AIChatConversation),
+      ...payload,
+    } as AIChatConversation;
+  }
+
+  const store = readLocalStore();
+  const existing = store.conversations[sessionId];
+  if (!existing) return null;
+  const updated: AIChatConversation = {
+    ...existing,
+    resolutionStatus: patch.resolutionStatus,
+    resolutionNotes:
+      patch.resolutionNotes !== undefined
+        ? patch.resolutionNotes
+        : existing.resolutionNotes ?? null,
+    resolvedBy:
+      patch.resolvedBy !== undefined
+        ? patch.resolvedBy
+        : existing.resolvedBy ?? null,
+    resolvedAt,
+    updated_at: now,
+  };
+  store.conversations[sessionId] = updated;
+  writeLocalStore(store);
+  return updated;
+}
+
+export async function linkRequestToConversation(
+  sessionId: string,
+  data: {
+    requestId: string;
+    orderCode?: string | null;
+    serviceInterest?: string | null;
+    contactInfo?: ConversationContactInfo | null;
+    requiresAdvisor?: boolean;
+    qualificationReason?: string | null;
+  }
+): Promise<AIChatConversation | null> {
+  const existing = await getConversationBySessionId(sessionId);
+  if (!existing) return null;
+
+  const now = new Date().toISOString();
+  const mergedContact: ConversationContactInfo | null =
+    data.contactInfo || existing.contactInfo
+      ? {
+          ...(existing.contactInfo ?? {}),
+          ...(data.contactInfo ?? {}),
+        }
+      : null;
+
+  const patch: Partial<AIChatConversation> = {
+    requestId: data.requestId,
+    orderCode: data.orderCode ?? existing.orderCode ?? null,
+    serviceInterest: data.serviceInterest ?? existing.serviceInterest ?? null,
+    contactInfo: mergedContact,
+    requiresAdvisor:
+      data.requiresAdvisor !== undefined
+        ? Boolean(data.requiresAdvisor) || existing.requiresAdvisor
+        : existing.requiresAdvisor,
+    qualificationReason:
+      data.qualificationReason ?? existing.qualificationReason ?? null,
+    updated_at: now,
+  };
+
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    const ref = doc(firestore, 'chat_conversations', sessionId);
+    const payload = stripUndefined(patch as Record<string, unknown>);
+    await updateDoc(ref, payload);
+    return { ...existing, ...payload } as AIChatConversation;
+  }
+
+  const store = readLocalStore();
+  const updated: AIChatConversation = { ...existing, ...patch };
+  store.conversations[sessionId] = updated;
+  writeLocalStore(store);
+  return updated;
+}
+
+export async function listConversations(options?: {
+  requiresAdvisorOnly?: boolean;
+  resolutionStatus?: ConversationResolutionStatus;
+  maxItems?: number;
+}): Promise<AIChatConversation[]> {
+  const maxItems = options?.maxItems ?? 100;
+  const requiresAdvisorOnly = options?.requiresAdvisorOnly ?? false;
+  const resolutionStatus = options?.resolutionStatus;
+
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    const constraints = [];
+    if (requiresAdvisorOnly) {
+      constraints.push(where('requiresAdvisor', '==', true));
+    }
+    if (resolutionStatus) {
+      constraints.push(where('resolutionStatus', '==', resolutionStatus));
+    }
+    constraints.push(orderBy('updated_at', 'desc'));
+    constraints.push(firestoreLimit(maxItems));
+
+    const q = query(collection(firestore, 'chat_conversations'), ...constraints);
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as AIChatConversation);
+  }
+
+  const store = readLocalStore();
+  return Object.values(store.conversations)
+    .filter((c) => {
+      if (requiresAdvisorOnly && !c.requiresAdvisor) return false;
+      if (resolutionStatus && c.resolutionStatus !== resolutionStatus) return false;
+      return true;
+    })
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+    .slice(0, maxItems);
+}
+
+// ============================================================================
+// Specialized Service Requests (service_requests)
+// ============================================================================
+
+export async function createServiceRequest(
+  input: Omit<
+    ServiceRequest,
+    'id' | 'request_code' | 'created_at' | 'updated_at'
+  > & { id?: string; request_code?: string }
+): Promise<ServiceRequest> {
+  const now = new Date().toISOString();
+  const request: ServiceRequest = {
+    ...input,
+    id: input.id ?? generateId(),
+    request_code: input.request_code ?? generateRequestCode(),
+    created_at: now,
+    updated_at: now,
+  };
+
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    await setDoc(
+      doc(firestore, 'service_requests', request.id),
+      stripUndefined(request as unknown as Record<string, unknown>)
+    );
+    return request;
+  }
+
+  const store = readLocalStore();
+  store.serviceRequests[request.id] = request;
+  writeLocalStore(store);
+  return request;
+}
+
+export async function getServiceRequestById(
+  id: string
+): Promise<ServiceRequest | null> {
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    const snap = await getDoc(doc(firestore, 'service_requests', id));
+    return snap.exists() ? (snap.data() as ServiceRequest) : null;
+  }
+
+  const store = readLocalStore();
+  return store.serviceRequests[id] ?? null;
+}
+
+export async function getServiceRequestByCode(
+  requestCode: string
+): Promise<ServiceRequest | null> {
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    const q = query(
+      collection(firestore, 'service_requests'),
+      where('request_code', '==', requestCode),
+      firestoreLimit(1)
+    );
+    const snap = await getDocs(q);
+    return snap.empty ? null : (snap.docs[0].data() as ServiceRequest);
+  }
+
+  const store = readLocalStore();
+  return (
+    Object.values(store.serviceRequests).find(
+      (r) => r.request_code === requestCode
+    ) ?? null
+  );
+}
+
+export async function getServiceRequestBySessionId(
+  sessionId: string
+): Promise<ServiceRequest | null> {
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    const q = query(
+      collection(firestore, 'service_requests'),
+      where('session_id', '==', sessionId),
+      orderBy('created_at', 'desc'),
+      firestoreLimit(1)
+    );
+    const snap = await getDocs(q);
+    return snap.empty ? null : (snap.docs[0].data() as ServiceRequest);
+  }
+
+  const store = readLocalStore();
+  const matching = Object.values(store.serviceRequests)
+    .filter((r) => r.session_id === sessionId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return matching[0] ?? null;
+}
+
+export async function updateServiceRequest(
+  id: string,
+  patch: Partial<ServiceRequest>
+): Promise<ServiceRequest | null> {
+  const updatedAt = new Date().toISOString();
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    const ref = doc(firestore, 'service_requests', id);
+    const existing = await getDoc(ref);
+    if (!existing.exists()) return null;
+    const payload = stripUndefined({
+      ...patch,
+      updated_at: updatedAt,
+    } as Record<string, unknown>);
+    await updateDoc(ref, payload);
+    return { ...(existing.data() as ServiceRequest), ...payload } as ServiceRequest;
+  }
+
+  const store = readLocalStore();
+  const existing = store.serviceRequests[id];
+  if (!existing) return null;
+  const updated: ServiceRequest = {
+    ...existing,
+    ...patch,
+    updated_at: updatedAt,
+  };
+  store.serviceRequests[id] = updated;
+  writeLocalStore(store);
+  return updated;
+}
+
+export async function listServiceRequests(
+  maxItems = 100
+): Promise<ServiceRequest[]> {
+  const firestore = getFirestoreClient();
+  if (firestore) {
+    const q = query(
+      collection(firestore, 'service_requests'),
+      orderBy('created_at', 'desc'),
+      firestoreLimit(maxItems)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as ServiceRequest);
+  }
+
+  const store = readLocalStore();
+  return Object.values(store.serviceRequests)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, maxItems);
+}
+

@@ -258,3 +258,79 @@ export interface TreAuditResult {
   whatsappSummary: string;
   expressReportBlock: string;
 }
+
+export type ConversationResolutionStatus = 'pending' | 'in_progress' | 'resolved';
+
+export interface ConversationContactInfo {
+  name?: string | null;
+  phone?: string | null;
+  city?: string | null;
+  bankName?: string | null;
+}
+
+export interface AIChatTurn {
+  id: string;
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+  created_at: string;
+  blockedByGuardrail?: boolean;
+  guardrailReason?: string | null;
+  quickAnalysis?: string | null;
+  recommendedService?: string | null;
+  requiresAdvisor?: boolean;
+  allowWhatsAppRedirect?: boolean;
+}
+
+export interface AIChatConversation {
+  id: string;
+  sessionId: string;
+  anonymousId?: string | null;
+  messages: AIChatTurn[];
+  messageCount: number;
+  guardrailBlockedCount: number;
+  lastGuardrailReason?: string | null;
+  requiresAdvisor: boolean;
+  qualificationReason?: string | null;
+  serviceInterest?: string | null;
+  recommendedService?: string | null;
+  allowWhatsAppRedirect: boolean;
+  quickAnalysisSummary?: string | null;
+  resolutionStatus: ConversationResolutionStatus;
+  resolutionNotes?: string | null;
+  resolvedBy?: string | null;
+  resolvedAt?: string | null;
+  contactInfo?: ConversationContactInfo | null;
+  requestId?: string | null;
+  orderCode?: string | null;
+  created_at: string;
+  updated_at: string;
+  last_message_at: string;
+}
+
+export type ServiceRequestStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'resolved'
+  | 'cancelled';
+
+export interface ServiceRequest {
+  id: string;
+  request_code: string;
+  session_id?: string | null;
+  anonymous_id?: string | null;
+  customer_name: string;
+  customer_phone: string;
+  customer_city?: string | null;
+  bank_name?: string | null;
+  service_interest: string;
+  service_slug?: string | null;
+  summary: string;
+  quick_analysis?: string | null;
+  redirect_channel: 'whatsapp' | 'qr_order';
+  whatsapp_url?: string | null;
+  status: ServiceRequestStatus;
+  advisor_notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+

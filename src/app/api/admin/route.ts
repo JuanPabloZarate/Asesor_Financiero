@@ -1,37 +1,81 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   addMessage,
+  getConversationBySessionId,
   getOrderByCode,
   getOrderById,
+  getServiceRequestById,
+  getServiceRequestBySessionId,
   getStorageBackend,
+  listConversations,
   listInsights,
   listMessagesBySession,
   listOrders,
+  listServiceRequests,
   listSessions,
+  updateConversationResolution,
   updateOrder,
+  updateServiceRequest,
   updateSession,
   upsertInsight,
 } from '@/lib/db';
 import { analyzeSessionInsight } from '@/lib/chatEngine';
-import type { ChatNode, SessionStatus } from '@/types';
+import type {
+  ChatNode,
+  ConversationResolutionStatus,
+  SessionStatus,
+} from '@/types';
 
 interface AdminPatchBody {
   orderId?: string;
   order_id?: string;
   orderCode?: string;
   order_code?: string;
-  action?: 'approve' | 'reject';
+  action?: 'approve' | 'reject' | 'update_conversation';
   status?: 'approved' | 'rejected';
   validatedBy?: string;
+  sessionId?: string;
+  conversationId?: string;
+  resolutionStatus?: ConversationResolutionStatus;
+  resolutionNotes?: string | null;
+  resolvedBy?: string | null;
 }
 
-export async function GET() {
+const VALID_RESOLUTION_STATUSES: ConversationResolutionStatus[] = [
+  'pending',
+  'in_progress',
+  'resolved',
+];
+
+export async function GET(request: NextRequest) {
   try {
-    const [orders, sessions, insights] = await Promise.all([
-      listOrders(100),
-      listSessions(100),
-      listInsights(100),
-    ]);
+    const resolutionStatusParam = request.nextUrl.searchParams.get(
+      'resolutionStatus'
+    ) as ConversationResolutionStatus | null;
+
+    const resolutionFilter =
+      resolutionStatusParam &&
+      VALID_RESOLUTION_STATUSES.includes(resolutionStatusParam)
+        ? resolutionStatusParam
+        : undefined;
+
+    const [orders, sessions, insights, rawConversations, serviceRequests] =
+      await Promise.all([
+        listOrders(100),
+        listSessions(100),
+        listInsights(100),
+        listConversations({
+          requiresAdvisorOnly: true,
+          resolutionStatus: resolutionFilter,
+          maxItems: 100,
+        }),
+        listServiceRequests(100),
+      ]);
+
+    // Strictly enforce that only worthwhile conversations requiring an advisor are returned
+    const conversations = rawConversations.filter(
+      (c) => c.requiresAdvisor === true
+    );
 
     const approvedOrders = orders.filter((o) => o.status === 'approved');
     const awaitingValidationOrders = orders.filter(
@@ -117,13 +161,30 @@ export async function GET() {
         ? Math.round((approvedOrders.length / totalSessions) * 1000) / 10
         : 0;
 
+    const storageBackend = getStorageBackend();
+
+    const advisorQueueStats = {
+      totalQualified: conversations.length,
+      pending: conversations.filter((c) => c.resolutionStatus === 'pending')
+        .length,
+      inProgress: conversations.filter(
+        (c) => c.resolutionStatus === 'in_progress'
+      ).length,
+      resolved: conversations.filter((c) => c.resolutionStatus === 'resolved')
+        .length,
+      withLinkedRequest: conversations.filter((c) => Boolean(c.requestId)).length,
+    };
+
     return NextResponse.json({
       ok: true,
+      storageBackend,
       orders,
       sessions,
       insights,
+      conversations,
+      serviceRequests,
       stats: {
-        storageBackend: getStorageBackend(),
+        storageBackend,
         totalSessions,
         totalOrders: orders.length,
         pendingOrdersCount: pendingOrders.length,
@@ -137,6 +198,7 @@ export async function GET() {
         topObjections,
         topIntents,
         utmBreakdown,
+        advisorQueueStats,
       },
     });
   } catch (error) {
@@ -151,6 +213,81 @@ export async function GET() {
 export async function PATCH(request: NextRequest) {
   try {
     const body = (await request.json()) as AdminPatchBody;
+
+    // Handle conversation resolution updates
+    const targetSessionId = body.sessionId ?? body.conversationId;
+    if (
+      body.action === 'update_conversation' ||
+      (targetSessionId && body.resolutionStatus !== undefined)
+    ) {
+      if (!targetSessionId) {
+        return NextResponse.json(
+          { ok: false, error: 'Falta sessionId o conversationId.' },
+          { status: 400 }
+        );
+      }
+
+      if (
+        !body.resolutionStatus ||
+        !VALID_RESOLUTION_STATUSES.includes(body.resolutionStatus)
+      ) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              'Estado de resolución inválido. Usa "pending", "in_progress" o "resolved".',
+          },
+          { status: 400 }
+        );
+      }
+
+      const existingConv = await getConversationBySessionId(targetSessionId);
+      if (!existingConv || !existingConv.requiresAdvisor) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              'Conversación calificada para asesoría no encontrada.',
+          },
+          { status: 404 }
+        );
+      }
+
+      const updatedConversation = await updateConversationResolution(
+        targetSessionId,
+        {
+          resolutionStatus: body.resolutionStatus,
+          resolutionNotes:
+            body.resolutionNotes !== undefined
+              ? body.resolutionNotes
+              : existingConv.resolutionNotes ?? null,
+          resolvedBy: body.resolvedBy ?? 'Admin Panel',
+        }
+      );
+
+      let updatedRequest = null;
+      const linkedRequest = existingConv.requestId
+        ? await getServiceRequestById(existingConv.requestId)
+        : await getServiceRequestBySessionId(targetSessionId);
+
+      if (linkedRequest) {
+        updatedRequest = await updateServiceRequest(linkedRequest.id, {
+          status: body.resolutionStatus,
+          advisor_notes:
+            body.resolutionNotes !== undefined
+              ? body.resolutionNotes
+              : linkedRequest.advisor_notes ?? null,
+        });
+      }
+
+      return NextResponse.json({
+        ok: true,
+        conversation: updatedConversation,
+        serviceRequest: updatedRequest,
+      });
+    }
+
+    // Handle QR order validation
     const orderId = body.orderId ?? body.order_id;
     const orderCode = body.orderCode ?? body.order_code;
 
@@ -161,7 +298,7 @@ export async function PATCH(request: NextRequest) {
 
     if (!isApprove && !isReject) {
       return NextResponse.json(
-        { ok: false, error: 'Acción inválida. Usa action: "approve" o "reject".' },
+        { ok: false, error: 'Acción inválida. Usa action: "approve", "reject" o "update_conversation".' },
         { status: 400 }
       );
     }
@@ -238,7 +375,7 @@ export async function PATCH(request: NextRequest) {
   } catch (error) {
     console.error('[api/admin PATCH] Error:', error);
     return NextResponse.json(
-      { ok: false, error: 'Error al procesar validación de orden.' },
+      { ok: false, error: 'Error al procesar actualización en administración.' },
       { status: 500 }
     );
   }

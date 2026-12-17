@@ -12,9 +12,11 @@ import {
   Loader2,
   Upload,
   MessageCircle,
+  AlertTriangle,
+  CheckCircle2,
 } from 'lucide-react';
 import QrPaymentCard from './QrPaymentCard';
-import { BOLIVIA_BANKS } from '@/data/knowledgeBase';
+import { BOLIVIA_BANKS, EXPRESS_PRODUCT } from '@/data/knowledgeBase';
 import type {
   ChatMessage,
   ChatOption,
@@ -22,6 +24,7 @@ import type {
   DiagnosticResult,
   OrderStatus,
   QROrder,
+  ServiceRequest,
 } from '@/types';
 
 export interface DiagnosticPayload {
@@ -49,6 +52,19 @@ const BOLIVIA_CITIES = [
   'Trinidad',
   'Cobija',
 ];
+
+const SPECIALIZED_SERVICES = [
+  {
+    slug: 'diagnostico-express-cuota',
+    label: 'Diagnóstico Express de Cuota (Bs. 49)',
+  },
+  {
+    slug: 'asesoria-completa-prm-asfi',
+    label: 'Asesoría Completa + Acompañamiento PRM / ASFI (Bs. 250)',
+  },
+];
+
+const WHATSAPP_NUMBER = '59167320332';
 
 function getOrCreateAnonymousId(): string {
   if (typeof window === 'undefined') return 'anon-ssr';
@@ -92,10 +108,29 @@ export default function ChatWidget({
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
   const [isConfirmingPayment, setIsConfirmingPayment] = useState(false);
 
+  // Gemini quick analysis, guardrail & specialized WhatsApp request state
+  const [quickAnalysis, setQuickAnalysis] = useState<string | null>(null);
+  const [requiresAdvisor, setRequiresAdvisor] = useState(false);
+  const [allowWhatsAppRedirect, setAllowWhatsAppRedirect] = useState(false);
+  const [recommendedService, setRecommendedService] = useState<string | null>(null);
+  const [qualificationReason, setQualificationReason] = useState<string | null>(null);
+  const [blockedByGuardrail, setBlockedByGuardrail] = useState(false);
+  const [guardrailReason, setGuardrailReason] = useState<string | null>(null);
+
+  const [showWhatsAppRequestForm, setShowWhatsAppRequestForm] = useState(false);
+  const [serviceInterest, setServiceInterest] = useState(
+    SPECIALIZED_SERVICES[1].label
+  );
+  const [serviceSummary, setServiceSummary] = useState('');
+  const [serviceRequestError, setServiceRequestError] = useState<string | null>(null);
+  const [isSavingServiceRequest, setIsSavingServiceRequest] = useState(false);
+  const [savedServiceRequest, setSavedServiceRequest] = useState<ServiceRequest | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const initializedRef = useRef(false);
   const lastDiagnosticSentRef = useRef<string | null>(null);
   const userRequestedDiagnosticRef = useRef(false);
+  const sessionIdRef = useRef<string | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -103,7 +138,14 @@ export default function ChatWidget({
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages, showLeadForm, activeOrder, isLoading]);
+  }, [
+    messages,
+    showLeadForm,
+    showWhatsAppRequestForm,
+    savedServiceRequest,
+    activeOrder,
+    isLoading,
+  ]);
 
   const sendChatRequest = useCallback(
     async (params: {
@@ -123,7 +165,8 @@ export default function ChatWidget({
         const utm = getUtmParams();
         const storedSessionId = params.forceNewSession
           ? null
-          : sessionId ||
+          : sessionIdRef.current ||
+            sessionId ||
             (typeof window !== 'undefined'
               ? window.localStorage.getItem('cuotaclara_session_id')
               : null);
@@ -157,10 +200,52 @@ export default function ChatWidget({
         }
 
         if (data.session?.id) {
+          sessionIdRef.current = data.session.id;
           setSessionId(data.session.id);
           if (typeof window !== 'undefined') {
             window.localStorage.setItem('cuotaclara_session_id', data.session.id);
           }
+        }
+
+        // Sync structured Gemini analysis, barrier & advisory qualification metadata
+        const nextQuickAnalysis: string | null =
+          data.quickAnalysis ?? data.summary ?? data.reply?.quickAnalysis ?? null;
+        const nextRequiresAdvisor = Boolean(
+          data.requiresAdvisor ?? data.reply?.requiresAdvisor ?? false
+        );
+        const nextBlocked = Boolean(
+          data.blockedByGuardrail ?? data.reply?.blockedByGuardrail ?? false
+        );
+        const nextAllowWhatsApp =
+          Boolean(
+            data.allowWhatsAppRedirect ?? data.reply?.allowWhatsAppRedirect ?? false
+          ) &&
+          nextRequiresAdvisor &&
+          !nextBlocked;
+        const nextRecommendedService: string | null =
+          data.recommendedService ?? data.reply?.recommendedService ?? null;
+        const nextQualificationReason: string | null =
+          data.qualificationReason ?? data.reply?.qualificationReason ?? null;
+        const nextGuardrailReason: string | null =
+          data.guardrailReason ?? data.reply?.guardrailReason ?? null;
+
+        setQuickAnalysis(nextQuickAnalysis);
+        setRequiresAdvisor(nextRequiresAdvisor);
+        setAllowWhatsAppRedirect(nextAllowWhatsApp);
+        setRecommendedService(nextRecommendedService);
+        setQualificationReason(nextQualificationReason);
+        setBlockedByGuardrail(nextBlocked);
+        setGuardrailReason(nextGuardrailReason);
+
+        if (nextRecommendedService) {
+          setServiceInterest(nextRecommendedService);
+        }
+        if (nextQuickAnalysis && !serviceSummary) {
+          setServiceSummary(nextQuickAnalysis);
+        }
+
+        if (nextBlocked) {
+          setShowWhatsAppRequestForm(false);
         }
 
         if (Array.isArray(data.messages) && data.messages.length > 0) {
@@ -201,7 +286,25 @@ export default function ChatWidget({
           setActiveOrder(data.order);
         }
 
+        // Hydrate saved service request if conversation already has one
+        if (data.conversation?.requestId && data.session?.id && !savedServiceRequest) {
+          try {
+            const reqRes = await fetch(
+              `/api/orders?type=service_request&sessionId=${encodeURIComponent(data.session.id)}`
+            );
+            if (reqRes.ok) {
+              const reqData = await reqRes.json();
+              if (reqData?.request) {
+                setSavedServiceRequest(reqData.request);
+              }
+            }
+          } catch {
+            // Non-blocking
+          }
+        }
+
         if (
+          !nextBlocked &&
           userRequestedDiagnosticRef.current &&
           (data.reply?.should_request_lead_capture ||
             data.reply?.should_show_qr ||
@@ -216,10 +319,10 @@ export default function ChatWidget({
           ...prev,
           {
             id: `err_${Date.now()}`,
-            session_id: sessionId || 'local',
+            session_id: sessionIdRef.current || sessionId || 'local',
             role: 'assistant',
             content:
-              '¡Hola! Estoy aquí para ayudarte con la cuota de tu crédito. ¿Quieres ver cómo funciona el Diagnóstico Express (49 Bs.) o prefieres que revisemos tu cuota?',
+              '¡Hola! Estoy aquí para darte un análisis rápido de tu crédito y guiarte hacia la asesoría vigente. ¿Qué pasó con tu cuota o seguro?',
             options_shown: [
               { label: 'Quiero mi Diagnóstico Express (49 Bs.)', intent: 'fast_track_buy', next_node: 4 },
               { label: '¿Cómo pueden bajar mi cuota?', intent: 'resolve_doubt', next_node: 2 },
@@ -235,7 +338,7 @@ export default function ChatWidget({
         setIsLoading(false);
       }
     },
-    [sessionId, activeOrder, messages.length]
+    [sessionId, activeOrder, messages.length, savedServiceRequest, serviceSummary]
   );
 
   // Initialize chat when opened
@@ -252,9 +355,16 @@ export default function ChatWidget({
       const startFresh = Boolean(diagnosticPayload?.startNewConversation);
       if (startFresh && typeof window !== 'undefined') {
         window.localStorage.removeItem('cuotaclara_session_id');
+        sessionIdRef.current = null;
         setSessionId(null);
         setMessages([]);
         setActiveOrder(null);
+        setSavedServiceRequest(null);
+        setQuickAnalysis(null);
+        setRequiresAdvisor(false);
+        setAllowWhatsAppRedirect(false);
+        setBlockedByGuardrail(false);
+        setShowWhatsAppRequestForm(false);
         userRequestedDiagnosticRef.current = Boolean(diagnosticPayload);
         setShowLeadForm(false);
       }
@@ -274,9 +384,16 @@ export default function ChatWidget({
       const startFresh = Boolean(diagnosticPayload?.startNewConversation);
       if (startFresh && typeof window !== 'undefined') {
         window.localStorage.removeItem('cuotaclara_session_id');
+        sessionIdRef.current = null;
         setSessionId(null);
         setMessages([]);
         setActiveOrder(null);
+        setSavedServiceRequest(null);
+        setQuickAnalysis(null);
+        setRequiresAdvisor(false);
+        setAllowWhatsAppRedirect(false);
+        setBlockedByGuardrail(false);
+        setShowWhatsAppRequestForm(false);
         userRequestedDiagnosticRef.current = Boolean(diagnosticPayload);
         setShowLeadForm(false);
       }
@@ -335,9 +452,10 @@ export default function ChatWidget({
   const handleOptionClick = async (option: ChatOption) => {
     if (isLoading) return;
 
+    const currentSessionId = sessionIdRef.current || sessionId || 'local';
     const userBubble: ChatMessage = {
       id: `user_${Date.now()}`,
-      session_id: sessionId || 'local',
+      session_id: currentSessionId,
       role: 'user',
       content: option.label,
       node_at_time: option.next_node || 2,
@@ -352,10 +470,23 @@ export default function ChatWidget({
       option.intent === 'fast_track_buy' ||
       /quiero|diagn[oó]stico|solicitar/i.test(option.label);
 
-    if (wantsDiagnostic) {
+    if (wantsDiagnostic && !blockedByGuardrail) {
       userRequestedDiagnosticRef.current = true;
       if (!activeOrder) {
         setShowLeadForm(true);
+      }
+    }
+
+    if (
+      option.intent === 'whatsapp_rescue' &&
+      allowWhatsAppRedirect &&
+      requiresAdvisor &&
+      !blockedByGuardrail
+    ) {
+      if (savedServiceRequest?.whatsapp_url) {
+        window.open(savedServiceRequest.whatsapp_url, '_blank', 'noopener,noreferrer');
+      } else {
+        setShowWhatsAppRequestForm(true);
       }
     }
 
@@ -378,7 +509,7 @@ export default function ChatWidget({
     }
     const userBubble: ChatMessage = {
       id: `user_${Date.now()}`,
-      session_id: sessionId || 'local',
+      session_id: sessionIdRef.current || sessionId || 'local',
       role: 'user',
       content: trimmed,
       node_at_time: 2,
@@ -422,13 +553,20 @@ export default function ChatWidget({
 
     setIsCreatingOrder(true);
     try {
+      const currentSessionId =
+        sessionIdRef.current ||
+        sessionId ||
+        (typeof window !== 'undefined'
+          ? window.localStorage.getItem('cuotaclara_session_id')
+          : null);
+
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          sessionId: sessionId || undefined,
+          sessionId: currentSessionId || undefined,
           anonymousId: getOrCreateAnonymousId(),
-          productSlug: 'diagnostico-express-cuota',
+          productSlug: EXPRESS_PRODUCT.slug,
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
           customerCity,
@@ -442,6 +580,14 @@ export default function ChatWidget({
       if (!res.ok) throw new Error('No se pudo generar el QR');
       const data = await res.json();
 
+      if (data.session?.id) {
+        sessionIdRef.current = data.session.id;
+        setSessionId(data.session.id);
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem('cuotaclara_session_id', data.session.id);
+        }
+      }
+
       if (data.order) {
         setActiveOrder(data.order);
         setShowLeadForm(false);
@@ -449,7 +595,7 @@ export default function ChatWidget({
           ...prev,
           {
             id: `express_ready_${Date.now()}`,
-            session_id: sessionId || data.order.session_id,
+            session_id: sessionIdRef.current || data.order.session_id,
             role: 'assistant',
             content: `✅ ¡Solicitud registrada, ${customerName.trim()}! Tu código de orden es ${data.order.order_code} (${data.order.amount_bs} Bs.). Verificaremos todos los puntos y cambios correspondientes a la normativa legal, ASFI y del banco correspondiente (${bankName || 'tu entidad'}), incluyendo tu plan de pagos, seguro y opciones de reprogramación. Escanea el QR abajo y pulsa "Ya pagué".`,
             options_shown: [
@@ -469,7 +615,7 @@ export default function ChatWidget({
         ...prev,
         {
           id: `qr_err_${Date.now()}`,
-          session_id: sessionId || 'local',
+          session_id: sessionIdRef.current || sessionId || 'local',
           role: 'assistant',
           content:
             'Hubo un problema temporal al generar tu QR. Por favor intenta de nuevo en unos segundos.',
@@ -482,6 +628,104 @@ export default function ChatWidget({
       ]);
     } finally {
       setIsCreatingOrder(false);
+    }
+  };
+
+  const handleServiceRequestSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setServiceRequestError(null);
+
+    if (!customerName.trim() || !customerPhone.trim()) {
+      setServiceRequestError('Ingresa tu nombre y número de WhatsApp para registrar tu solicitud.');
+      return;
+    }
+
+    const finalSummary =
+      serviceSummary.trim() ||
+      quickAnalysis ||
+      'Solicitud de asesoría financiera especializada';
+
+    const matchedService = SPECIALIZED_SERVICES.find(
+      (s) => s.label === serviceInterest || s.slug === serviceInterest
+    );
+
+    const whatsappText = [
+      `Hola Asesor Bancario, registré mi solicitud de servicio especializado.`,
+      `Servicio: ${serviceInterest}`,
+      `Nombre: ${customerName.trim()}`,
+      `WhatsApp: ${customerPhone.trim()}`,
+      bankName ? `Banco: ${bankName}` : null,
+      `Resumen: ${finalSummary}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+      whatsappText
+    )}`;
+
+    setIsSavingServiceRequest(true);
+    try {
+      const currentSessionId =
+        sessionIdRef.current ||
+        sessionId ||
+        (typeof window !== 'undefined'
+          ? window.localStorage.getItem('cuotaclara_session_id')
+          : null);
+
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requestType: 'service_request',
+          sessionId: currentSessionId || undefined,
+          anonymousId: getOrCreateAnonymousId(),
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerCity,
+          bankName: bankName || undefined,
+          serviceInterest,
+          serviceSlug: matchedService?.slug,
+          summary: finalSummary,
+          quickAnalysis: quickAnalysis || undefined,
+          whatsappUrl,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data?.request) {
+        setServiceRequestError(
+          data?.error || 'No se pudo guardar la solicitud. Intenta nuevamente.'
+        );
+        return;
+      }
+
+      const savedReq = data.request as ServiceRequest;
+      setSavedServiceRequest(savedReq);
+      setShowWhatsAppRequestForm(false);
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `req_saved_${Date.now()}`,
+          session_id: currentSessionId || 'local',
+          role: 'assistant',
+          content: `✅ Solicitud ${savedReq.request_code} guardada en nuestra base de datos para ${savedReq.service_interest}. Ya puedes continuar por WhatsApp con nuestro especialista.`,
+          node_at_time: 5,
+          quick_reply_used: false,
+          tokens_used: 0,
+          latency_ms: 0,
+          created_at: new Date().toISOString(),
+        },
+      ]);
+
+      if (typeof window !== 'undefined') {
+        window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+      }
+    } catch {
+      setServiceRequestError('Error de conexión al guardar tu solicitud. Intenta de nuevo.');
+    } finally {
+      setIsSavingServiceRequest(false);
     }
   };
 
@@ -510,7 +754,7 @@ export default function ChatWidget({
           ...prev,
           {
             id: `awaiting_${Date.now()}`,
-            session_id: sessionId || activeOrder.session_id,
+            session_id: sessionIdRef.current || sessionId || activeOrder.session_id,
             role: 'assistant',
             content: `¡Recibido! Tu orden ${activeOrder.order_code} está en validación (toma unos minutos). Te avisaremos aquí mismo y a tu WhatsApp apenas se confirme el abono.`,
             options_shown: [
@@ -532,6 +776,9 @@ export default function ChatWidget({
   const lastAssistantMessage = [...messages]
     .reverse()
     .find((m) => m.role === 'assistant');
+
+  const canDeriveToWhatsApp =
+    allowWhatsAppRedirect && requiresAdvisor && !blockedByGuardrail;
 
   return (
     <>
@@ -558,7 +805,7 @@ export default function ChatWidget({
 
       {/* Expandable chat panel */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[620px] sm:max-h-[88vh] sm:w-[410px] sm:rounded-3xl sm:border sm:border-slate-200">
+        <div className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:inset-auto sm:bottom-5 sm:right-5 sm:h-[640px] sm:max-h-[88vh] sm:w-[420px] sm:rounded-3xl sm:border sm:border-slate-200">
           {/* Header */}
           <div className="flex items-center justify-between bg-slate-900 px-4 py-3 text-white sm:rounded-t-3xl">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -567,11 +814,11 @@ export default function ChatWidget({
               </div>
               <div className="min-w-0">
                 <h3 className="truncate text-sm font-extrabold leading-tight">
-                  Asesor Bancario
+                  Asesor Bancario IA
                 </h3>
                 <p className="flex items-center gap-1 truncate text-[11px] text-emerald-300">
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                  En línea · Respuesta en segundos
+                  Análisis rápido · Solo servicios vigentes
                 </p>
               </div>
             </div>
@@ -588,7 +835,7 @@ export default function ChatWidget({
             </div>
           </div>
 
-          {/* Compact active order bar */}
+          {/* Compact active order bar (already saved in DB) */}
           {activeOrder && (
             <div className="flex items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50/80 px-3.5 py-2 text-xs">
               <div className="flex min-w-0 items-center gap-2">
@@ -606,7 +853,7 @@ export default function ChatWidget({
                 </span>
               </div>
               <a
-                href={`https://wa.me/59167320332?text=${encodeURIComponent(
+                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
                   `Hola Asesor Bancario, mi número de orden es ${activeOrder.order_code} (Diagnóstico Express ${activeOrder.amount_bs} Bs.). Quisiera continuar por WhatsApp.`
                 )}`}
                 target="_blank"
@@ -616,6 +863,29 @@ export default function ChatWidget({
                 <MessageCircle className="h-3.5 w-3.5 text-[#16a34a]" />
                 WhatsApp
               </a>
+            </div>
+          )}
+
+          {/* Compact saved specialized service request bar (saved in DB before WhatsApp) */}
+          {savedServiceRequest && !activeOrder && (
+            <div className="flex items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50/90 px-3.5 py-2 text-xs">
+              <div className="flex min-w-0 items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <span className="truncate font-extrabold text-slate-900">
+                  Solicitud {savedServiceRequest.request_code}
+                </span>
+              </div>
+              {savedServiceRequest.whatsapp_url && (
+                <a
+                  href={savedServiceRequest.whatsapp_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg bg-[#25D366] px-2.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#1ebe5d]"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Abrir WhatsApp
+                </a>
+              )}
             </div>
           )}
 
@@ -641,29 +911,225 @@ export default function ChatWidget({
               );
             })}
 
+            {/* Guardrail barrier notice */}
+            {blockedByGuardrail && (
+              <div
+                role="alert"
+                className="animate-fade-slide-up rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  <div>
+                    <p className="font-extrabold">Fuera del alcance de asesoría</p>
+                    <p className="mt-0.5 leading-relaxed text-amber-800">
+                      {guardrailReason ||
+                        'Este asistente solo realiza análisis rápidos financieros y deriva a nuestros servicios vigentes (Diagnóstico Express Bs. 49 y Asesoría Completa PRM/ASFI Bs. 250).'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Gemini Quick Analysis + Advisory Guidance Card */}
+            {quickAnalysis && !blockedByGuardrail && (
+              <div className="animate-fade-slide-up rounded-2xl border border-emerald-200 bg-white p-3.5 shadow-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">
+                    <Sparkles className="h-3 w-3" />
+                    Análisis rápido Gemini
+                  </span>
+                  {recommendedService && (
+                    <span className="truncate text-[11px] font-bold text-slate-600">
+                      {recommendedService}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-700">
+                  {quickAnalysis}
+                </p>
+                {qualificationReason && (
+                  <p className="mt-1.5 text-[11px] font-medium text-emerald-700">
+                    {qualificationReason}
+                  </p>
+                )}
+
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {!activeOrder && !showLeadForm && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        userRequestedDiagnosticRef.current = true;
+                        setShowLeadForm(true);
+                        setShowWhatsAppRequestForm(false);
+                      }}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-extrabold text-white transition hover:bg-slate-800"
+                    >
+                      Solicitar Diagnóstico (49 Bs.)
+                    </button>
+                  )}
+
+                  {canDeriveToWhatsApp && !savedServiceRequest && !showWhatsAppRequestForm && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowWhatsAppRequestForm(true);
+                        setShowLeadForm(false);
+                      }}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-800 transition hover:bg-emerald-100"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5 text-[#16a34a]" />
+                      Derivar a WhatsApp (Especialista)
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Quick reply chips on last assistant message */}
             {!isLoading &&
               lastAssistantMessage?.options_shown &&
               lastAssistantMessage.options_shown.length > 0 && (
                 <div className="flex flex-col items-start gap-2 pt-1">
-                  {lastAssistantMessage.options_shown.map((opt, idx) => (
-                    <button
-                      key={`${opt.label}-${idx}`}
-                      type="button"
-                      onClick={() => handleOptionClick(opt)}
-                      className={`min-h-[44px] rounded-2xl border px-3.5 py-2.5 text-left text-sm font-bold transition active:scale-95 sm:rounded-full sm:py-2 sm:text-xs ${
-                        opt.intent === 'fast_track_buy' || idx === 0
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                          : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-100'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                  {lastAssistantMessage.options_shown
+                    .filter(
+                      (opt) =>
+                        opt.intent !== 'whatsapp_rescue' || canDeriveToWhatsApp
+                    )
+                    .map((opt, idx) => (
+                      <button
+                        key={`${opt.label}-${idx}`}
+                        type="button"
+                        onClick={() => handleOptionClick(opt)}
+                        className={`min-h-[44px] rounded-2xl border px-3.5 py-2.5 text-left text-sm font-bold transition active:scale-95 sm:rounded-full sm:py-2 sm:text-xs ${
+                          opt.intent === 'fast_track_buy' || idx === 0
+                            ? 'border-emerald-600 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                            : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-100'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                 </div>
               )}
 
-            {/* Minimal lead capture form */}
+            {/* Pre-WhatsApp Specialized Service Request Form (saves in DB before WhatsApp redirect) */}
+            {showWhatsAppRequestForm && canDeriveToWhatsApp && !savedServiceRequest && (
+              <form
+                onSubmit={handleServiceRequestSubmit}
+                className="animate-fade-slide-up rounded-2xl border border-emerald-300 bg-white p-3.5 shadow-sm"
+              >
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <MessageCircle className="h-4 w-4 shrink-0 text-[#16a34a]" />
+                    <p className="text-xs font-extrabold text-slate-900">
+                      Registrar solicitud antes de ir a WhatsApp
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowWhatsAppRequestForm(false)}
+                    className="text-xs font-semibold text-slate-400 hover:text-slate-600"
+                    aria-label="Cerrar formulario WhatsApp"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <p className="mb-2.5 text-[11px] text-slate-500">
+                  Para derivarte a un asesor especializado por WhatsApp, guardamos tu solicitud y resumen del caso en nuestra base de datos.
+                </p>
+
+                <div className="space-y-2.5">
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Tu nombre completo *"
+                    className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                  />
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input
+                      type="tel"
+                      required
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="WhatsApp (ej. 7XXXXXXX) *"
+                      className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    />
+                    <select
+                      value={customerCity}
+                      onChange={(e) => setCustomerCity(e.target.value)}
+                      aria-label="Ciudad"
+                      className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                    >
+                      {BOLIVIA_CITIES.map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <select
+                    value={serviceInterest}
+                    onChange={(e) => setServiceInterest(e.target.value)}
+                    aria-label="Servicio especializado"
+                    className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                  >
+                    {SPECIALIZED_SERVICES.map((svc) => (
+                      <option key={svc.slug} value={svc.label}>
+                        {svc.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={bankName}
+                    onChange={(e) => setBankName(e.target.value)}
+                    aria-label="Banco o entidad financiera"
+                    className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                  >
+                    {BOLIVIA_BANKS.map((bank) => (
+                      <option key={bank} value={bank}>
+                        {bank}
+                      </option>
+                    ))}
+                  </select>
+                  <textarea
+                    rows={2}
+                    required
+                    value={serviceSummary}
+                    onChange={(e) => setServiceSummary(e.target.value)}
+                    placeholder="Resumen de tu caso (ej. cuota subió, reclamo PRM/ASFI, seguro)..."
+                    className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
+                  />
+
+                  {serviceRequestError && (
+                    <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                      {serviceRequestError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isSavingServiceRequest}
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#1ebe5d] disabled:opacity-60"
+                  >
+                    {isSavingServiceRequest ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Guardando solicitud...
+                      </>
+                    ) : (
+                      <>
+                        <MessageCircle className="h-4 w-4" />
+                        Guardar solicitud y abrir WhatsApp
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Minimal lead capture form (QR Order for Diagnóstico Express 49 Bs.) */}
             {showLeadForm && !activeOrder && (
               <form
                 onSubmit={handleLeadSubmit}
@@ -807,7 +1273,7 @@ export default function ChatWidget({
                 enterKeyHint="send"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder="Escribe tu duda (ej. tasa, seguro, QR)..."
+                placeholder="Describe tu caso de crédito, cuota, TRe o seguro..."
                 className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none sm:text-sm"
               />
               <button
@@ -822,7 +1288,7 @@ export default function ChatWidget({
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
               <span className="flex items-center gap-1">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                Confidencial · Normativa ASFI
+                Solo análisis rápido IA y servicios vigentes (Bs. 49 / Bs. 250)
               </span>
               {!activeOrder && !showLeadForm && (
                 <button
@@ -830,6 +1296,7 @@ export default function ChatWidget({
                   onClick={() => {
                     userRequestedDiagnosticRef.current = true;
                     setShowLeadForm(true);
+                    setShowWhatsAppRequestForm(false);
                   }}
                   className="inline-flex min-h-[36px] items-center rounded-lg px-2 py-1 font-bold text-emerald-700 hover:bg-emerald-50 hover:underline"
                 >

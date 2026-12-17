@@ -65,6 +65,36 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // AI Chat Conversations (`chat_conversations`)
+    match /chat_conversations/{conversationId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['id', 'sessionId', 'requiresAdvisor', 'resolutionStatus', 'created_at', 'updated_at'])
+        && isNonEmptyString(request.resource.data.id)
+        && isNonEmptyString(request.resource.data.sessionId)
+        && request.resource.data.requiresAdvisor is bool
+        && isNonEmptyString(request.resource.data.resolutionStatus)
+        && isNonEmptyString(request.resource.data.created_at)
+        && isNonEmptyString(request.resource.data.updated_at);
+      allow update: if isNonEmptyString(request.resource.data.updated_at)
+        && request.resource.data.requiresAdvisor is bool;
+      allow delete: if false;
+    }
+
+    // Specialized Service Requests (`service_requests`)
+    match /service_requests/{requestId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['id', 'request_code', 'customer_name', 'customer_phone', 'service_interest', 'created_at', 'updated_at'])
+        && isNonEmptyString(request.resource.data.id)
+        && isNonEmptyString(request.resource.data.request_code)
+        && isNonEmptyString(request.resource.data.customer_name)
+        && isNonEmptyString(request.resource.data.customer_phone)
+        && isNonEmptyString(request.resource.data.service_interest)
+        && isNonEmptyString(request.resource.data.created_at)
+        && isNonEmptyString(request.resource.data.updated_at);
+      allow update: if isNonEmptyString(request.resource.data.updated_at);
+      allow delete: if false;
+    }
+
     // Deny access to any other collection by default
     match /{document=**} {
       allow read, write: if false;
